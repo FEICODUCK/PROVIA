@@ -1,7 +1,7 @@
 import { Navbar, NavbarBrand } from "flowbite-react";
 import { LuGraduationCap, LuBell, LuUserRound, LuChevronDown } from "react-icons/lu";
 
-export default function AppNavbar() {
+function AppNavbar() {
   const user = {
     name: "Fery",
     role: "Admin",
@@ -61,3 +61,5 @@ export default function AppNavbar() {
     </Navbar>
   );
 }
+
+export default AppNavbar
