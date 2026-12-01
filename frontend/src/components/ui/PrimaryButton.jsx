@@ -2,7 +2,7 @@ import { Button } from 'flowbite-react'
 
 function PrimaryButton({ children, ...props}){
     return (
-        <Button color="blue" {...props}>
+        <Button {...props}>
             {children}
         </Button>
     )

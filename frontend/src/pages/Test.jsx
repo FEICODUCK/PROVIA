@@ -12,7 +12,7 @@ function Test() {
         <p className="mt-3 text-slate-400">
           Web Penyaluran Magang Mahasiswa
         </p>
-        <PrimaryButton className="mx-auto text-center my-2">
+        <PrimaryButton className="mx-auto text-center my-2 !bg-blue-500">
           SUBMIT
         </PrimaryButton>
       </div>

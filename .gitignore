@@ -1,0 +1,4 @@
+frontend/.flowbite-react/.gitignore
+frontend/.flowbite-react/config.json
+frontend/.flowbite-react/init.tsx
+frontend/.vscode/extensions.json
