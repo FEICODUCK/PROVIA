@@ -1,6 +1,7 @@
 import { FaRocket } from 'react-icons/fa'
+import PrimaryButton from "../components/ui/PrimaryButton"
 
-function Home() {
+function Test() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950">
       <div className="text-center">
@@ -11,9 +12,12 @@ function Home() {
         <p className="mt-3 text-slate-400">
           Web Penyaluran Magang Mahasiswa
         </p>
+        <PrimaryButton className="mx-auto text-center my-2">
+          SUBMIT
+        </PrimaryButton>
       </div>
     </div>
   )
 }
 
-export default Home
+export default Test
