@@ -129,7 +129,7 @@ function Sidebar({
           <button
             title={collapsed ? "Pengaturan" : ""}
             className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-300 transition-colors hover:bg-gray-700 hover:text-white ${
-              collapsed ? "md:justify-center" : ""
+              "md:justify-start"
             }`}
           >
             <LuSettings size={21} className="shrink-0" />
@@ -142,7 +142,7 @@ function Sidebar({
           <button
             title={collapsed ? "Keluar" : ""}
             className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-rose-400 transition-colors hover:bg-rose-500/10 ${
-              collapsed ? "md:justify-center" : ""
+              "md:justify-start"
             }`}
           >
             <LuLogOut size={21} className="shrink-0" />
