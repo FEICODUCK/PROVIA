@@ -34,7 +34,6 @@ function DashboardLayout({ children }) {
       >
         {children}
       </main>
-
     </div>
   );
 }
