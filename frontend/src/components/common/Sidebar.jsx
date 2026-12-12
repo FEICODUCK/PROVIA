@@ -24,7 +24,7 @@ function Sidebar({
 
   return (
     <>
-      {/* Mobile Overlay */}
+      {/* Tampilan untuk android atau iphone */}
       {mobileOpen && (
         <div
           onClick={onClose}
@@ -47,7 +47,7 @@ function Sidebar({
           }
         `}
       >
-        {/* Logo */}
+        {/* Bagian teks provia di sidebar */}
         <div
         className={`bg-gray-900 flex h-15 shrink-0 items-center transition-all duration-300 ease-in-out ${
             collapsed ? "justify-center px-0" : "justify-between px-3"
@@ -60,10 +60,6 @@ function Sidebar({
                     : "w-auto opacity-100"
                 }`}
             >
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-500">
-                <LuGraduationCap size={21} color="#FFFFFF" />
-                </div>
-
                 <span className="whitespace-nowrap text-xl font-bold tracking-wide">
                     PROVIA
                 </span>

@@ -1,6 +1,5 @@
 import { Navbar } from "flowbite-react";
 import {
-  LuBell,
   LuUserRound,
   LuChevronDown,
   LuMenu,
@@ -36,8 +35,6 @@ function AppNavbar({ onMenuClick }) {
           aria-label="Notifikasi"
           className="relative flex h-9 w-9 items-center justify-center rounded-lg !text-gray-200 transition-colors duration-200 hover:!bg-gray-700 hover:!text-indigo-300"
         >
-          <LuBell size={20} strokeWidth={2.2} />
-
           <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-gray-800 !bg-rose-400" />
         </button>
 
