@@ -3,28 +3,33 @@
 }
 
 .app-title {
-  font-size: 48px;
+  font-size: 32px;
   font-weight: 700;
-  text-shadow: 2px 2px;
-  display: flex;
-  justify-content: center;
-  margin: 20px 0px;
+  color: #1f2937;
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  order: 1;
 }
 
-/* === FORM TAMBAH MAGANG === */
 .product-create {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  margin: 20px 0px 0px 0px;
-  width: 100%;
+  display: contents;
 }
+
 
 .toggle-add {
   display: flex;
-  justify-content: end;
+  justify-content: flex-end;
+  width: auto;
+  order: 2;
+}
+
+.product-create .form {
+  order: 3;
+  flex-basis: 100%;
   width: 100%;
-  flex-grow: 1;
+  align-items: center;
+  margin-top: 16px;
+  margin-bottom: 10px;
 }
 
 .form-add-title {
@@ -46,7 +51,7 @@
   width: 400px;
   max-width: 100%;
   margin-bottom: 20px;
-  border: 2px solid rgb(108, 184, 247);
+  border: 2px solid #6cb8f7;
   border-radius: 5px;
   box-shadow: 0 0 15px 4px rgba(0, 0, 0, 0.06);
 }
@@ -55,15 +60,17 @@
   outline: none;
 }
 
-/* === TOMBOL UMUM === */
+/* Button */
 .edit-input-submit,
 .edit-input-cancel {
-  padding: 10px;
+  padding: 10px 18px;
   border-radius: 5px;
   border: none;
-  width: 100%;
+  width: auto;
+  font-size: 14px;
+  font-weight: 600;
   color: white;
-  cursor: pointer;
+  cursor: pointer; 
 }
 
 .edit-input-submit:hover,
@@ -71,30 +78,37 @@
   opacity: 0.7;
 }
 
+.form .add {
+  width: 400px;
+  max-width: 100%;
+}
+
 .add-toggle {
-  background: rgb(108, 184, 247);
-  margin-bottom: 20px;
-  width: 100px !important;
+  background: #6cb8f7;
+  margin-bottom: 0;
+  width: auto !important;
+  padding: 10px 18px;
+  font-weight: 600;
 }
 
 .add {
-  background: rgb(108, 184, 247);
+  background: #6cb8f7;
 }
 
 .cancel {
-  background: rgb(251, 129, 129);
+  background: #fb8181;
 }
 
 .save {
-  background: rgb(3, 181, 3);
+  background: #03b503;
   margin-bottom: 20px;
 }
 
-/* === GRID & CARD MAGANG === */
+/* layout grid sama card untuk magang */
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, 300px);
-  justify-content: center;
+  justify-content: start;
   width: 100%;
   margin: 0;
   gap: 20px;
@@ -114,7 +128,7 @@
   box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2);
 }
 
-/* === HALAMAN DETAIL & EDIT PERUSAHAAN === */
+/* halaman detail sama edit company */
 .detail-page {
   max-width: 800px;
   margin: 0 auto;
@@ -249,7 +263,7 @@
   padding: 10px;
   width: 100%;
   box-sizing: border-box;
-  border: 2px solid rgb(108, 184, 247);
+  border: 2px solid #9dd1fc;
   border-radius: 5px;
   font-size: 14px;
 }
@@ -267,6 +281,19 @@
 
 .detail-form-buttons button {
   width: 140px;
+}
+
+.page-header{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.internship-page-container {
+  width: 100%;
 }
 
 @media screen and (max-width: 800px) {

@@ -36,7 +36,7 @@ function Sidebar({
         className={`
           fixed left-0 top-0 z-50
           flex h-dvh flex-col
-          bg-gray-800 text-white
+          bg-slate-800 text-white
           transition-all duration-300 ease-in-out
           ${collapsed ? "md:w-20" : "md:w-64"}
           w-64
@@ -49,7 +49,7 @@ function Sidebar({
       >
         {/* Bagian teks provia di sidebar */}
         <div
-        className={`bg-gray-900 flex h-15 shrink-0 items-center transition-all duration-300 ease-in-out ${
+        className={`bg-slate-900 flex h-16 shrink-0 items-center transition-all duration-300 ease-in-out ${
             collapsed ? "justify-center px-0" : "justify-between px-3"
         }`}
         >
@@ -69,7 +69,7 @@ function Sidebar({
             <button
                 onClick={onToggle}
                 aria-label="Toggle sidebar"
-                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-300 transition-colors duration-200 hover:bg-gray-700 hover:text-indigo-300 md:flex"
+                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-300 transition-colors duration-200 hover:bg-slate-800 hover:text-[#6cb8f7] md:flex"
             >
                 <LuMenu size={24} />
             </button>
@@ -78,13 +78,13 @@ function Sidebar({
             <button
                 onClick={onClose}
                 aria-label="close sidebar"
-                className="rounded-lg p-2 text-gray-300 transition-colors hover:bg-gray-700 md:hidden"
+                className="rounded-lg p-2 text-gray-300 transition-colors hover:bg-slate-700 md:hidden"
             >
                 <LuX size={21} />
             </button>
         </div>
 
-        {/* Navigation */}
+        {/* navbar */}
         <nav className="flex-1 space-y-2 overflow-y-auto overflow-x-hidden p-3">
           {menuItems.map((item, index) => {
             const Icon = item.icon;
@@ -96,13 +96,13 @@ function Sidebar({
                 title={collapsed ? item.title : ""}
                 onClick={onClose}
                 className={`
-                  flex w-full items-center gap-3 rounded-lg px-3 py-3
+                  flex w-full items-center rounded-lg px-3 py-3
                   text-sm font-medium transition-colors duration-200
-                  "md:justify-start"
+                  ${collapsed ? "md:justify-center md:px-0" : "gap-3 md:justify-start"}
                   ${
                     active
-                      ? "bg-indigo-500/15 text-indigo-300"
-                      : "text-gray-300 hover:bg-gray-700 hover:text-white"
+                      ? "bg-[#6cb8f7]/15 text-[#6cb8f7]"
+                      : "text-slate-300 hover:bg-slate-700/70 hover:text-white"
                   }
                 `}
               >
@@ -123,8 +123,8 @@ function Sidebar({
         <div className="shrink-0 p-3">
           <button
             title={collapsed ? "Pengaturan" : ""}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-gray-300 transition-colors hover:bg-gray-700 hover:text-white ${
-              "md:justify-start"
+            className={`flex w-full items-center rounded-lg px-3 py-3 text-sm text-gray-300 transition-colors hover:bg-slate-800 hover:text-white ${
+              collapsed ? "md:justify-center md:px-0" : "gap-3 md:justify-start"
             }`}
           >
             <LuSettings size={21} className="shrink-0" />
@@ -136,8 +136,8 @@ function Sidebar({
 
           <button
             title={collapsed ? "Keluar" : ""}
-            className={`mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-3 text-sm text-rose-400 transition-colors hover:bg-rose-500/10 ${
-              "md:justify-start"
+            className={`mt-1 flex w-full items-center rounded-lg px-3 py-3 text-sm text-rose-400 transition-colors hover:bg-rose-500/10 ${
+              collapsed ? "md:justify-center md:px-0" : "gap-3 md:justify-start"
             }`}
           >
             <LuLogOut size={21} className="shrink-0" />

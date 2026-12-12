@@ -33,7 +33,7 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
             className="edit-input-submit add"
             style={{ width: '180px', marginTop: '12px' }}
           >
-            Kembali ke Daftar
+            Kembali
           </button>
         </div>
       </div>
@@ -60,7 +60,7 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
     <div className="detail-page">
       <button onClick={() => navigate('/')} className="detail-back-btn">
         <LuArrowLeft size={18} />
-        <span>Kembali ke Daftar Magang</span>
+        <span>Kembali</span>
       </button>
 
       <div className="detail-card">

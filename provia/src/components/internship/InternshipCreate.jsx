@@ -48,7 +48,7 @@ const InternshipCreate = ({ onCreateInternship }) => {
           <input
             type="text"
             name="posisi"
-            placeholder="Posisi Magang (misal: Frontend Developer)"
+            placeholder="Posisi Magang"
             value={formData.posisi}
             onChange={handleChange}
             className="add-input-text"
@@ -68,7 +68,7 @@ const InternshipCreate = ({ onCreateInternship }) => {
           <input
             type="text"
             name="lokasi"
-            placeholder="Lokasi (misal: Tasikmalaya)"
+            placeholder="Lokasi"
             value={formData.lokasi}
             onChange={handleChange}
             className="add-input-text"

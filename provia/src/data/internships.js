@@ -6,7 +6,7 @@ export const Internships = [
     lokasi: 'Bandung, Jawa Barat',
     sistemKerja: 'Hybrid',
     kuota: 3,
-    logoURL: 'https://via.placeholder.com/80',
+    logoURL: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRItvPmQydNwvSbXLURRAdA-CFVECf-Z9vu49QV7-NADQ&s=10',
     deskripsi: 'Membantu pengembangan antarmuka web berbasis React dan integrasi REST API.',
   },
   {
@@ -16,7 +16,7 @@ export const Internships = [
     lokasi: 'Tasikmalaya, Jawa Barat',
     sistemKerja: 'WFO',
     kuota: 5,
-    logoURL: 'https://via.placeholder.com/80',
+    logoURL: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS2pbsc11QMQ3GDmLRMfu2LzG1FFM9Zt2FU9hZKboRvg&s=10',
     deskripsi: 'Mengelola administrasi persuratan digital dan rekapitulasi laporan bulanan.',
   },
 ];
