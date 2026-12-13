@@ -1,60 +1,35 @@
-import { Navbar } from "flowbite-react";
-import {
-  LuUserRound,
-  LuChevronDown,
-  LuMenu,
-} from "react-icons/lu";
+import { LuMenu } from "react-icons/lu";
+import SearchBar from "../ui/SearchBar";
+import AccountDropdown from "../ui/AccountDropDown";
 
-function AppNavbar({ onMenuClick }) {
-  const user = {
-    name: "Fery",
-    role: "Admin",
-  };
-
+function AppNavbar({ onMenuClick, searchQuery, onSearchChange }) {
   return (
-    <Navbar
-      fluid
-      className="sticky top-0 z-40 border-b border-slate-800 bg-slate-900 px-5 py-2 shadow-sm"
-    >
-      {/* Mobile Burger */}
-      <button
-        type="button"
-        onClick={onMenuClick}
-        aria-label="Buka sidebar"
-        className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-200 transition-colors duration-200 hover:bg-slate-800 hover:text-[#6cb8f7] md:hidden"
-      >
-        <LuMenu size={23} />
-      </button>
-
-      {/* User Actions */}
-      <div className="flex items-center gap-3 ml-auto">
-        {/* Profile */}
+    <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-5 shadow-sm">
+      {/* Bagian Kiri */}
+      <div className="flex flex-1 items-center justify-start">
         <button
           type="button"
-          className="group flex items-center gap-2 rounded-lg px-2 py-1 transition-colors duration-200 hover:bg-gray-700"
+          onClick={onMenuClick}
+          aria-label="Buka sidebar"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-200 transition-colors duration-200 hover:bg-slate-800 hover:text-[#6cb8f7] md:hidden"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6cb8f7]/20">
-            <LuUserRound size={19} color="#6cb8f7" />
-          </div>
-
-          <div className="hidden text-left sm:block">
-            <p className="text-sm font-semibold leading-5 text-white">
-              {user.name}
-            </p>
-
-            <p className="text-xs font-medium leading-4 text-gray-300">
-              {user.role}
-            </p>
-          </div>
-
-          <LuChevronDown
-            size={16}
-            color="#D1D5DB"
-            className="transition-colors duration-200 group-hover:text-[#6cb8f7]"
-          />
+          <LuMenu size={23} />
         </button>
       </div>
-    </Navbar>
+
+      {/* Bagian Tengah (SearchBar Selalu Presisi di Tengah) */}
+      <div className="flex w-full max-w-md justify-center">
+        <SearchBar
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
+        />
+      </div>
+
+      {/* Bagian Kanan (Akun / Profil) */}
+      <div className="flex flex-1 items-center justify-end">
+        <AccountDropdown />
+      </div>
+    </header>
   );
 }
 

@@ -1,0 +1,204 @@
+import { useState, useRef, useEffect } from "react";
+import {
+  LuUserRound,
+  LuChevronDown,
+  LuMail,
+  LuShield,
+  LuPencil,
+  LuX,
+} from "react-icons/lu";
+
+function AccountDropdown() {
+  const [user, setUser] = useState({
+    name: "Fery",
+    email: "fery.admin@provia.ac.id",
+    role: "Admin",
+  });
+
+  const [isCardOpen, setIsCardOpen] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState(user);
+
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsCardOpen(false);
+        setIsEditing(false);
+        setFormData(user);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [user]);
+
+  const handleToggleCard = () => {
+    if (isCardOpen) {
+      setIsCardOpen(false);
+      setIsEditing(false);
+      setFormData(user);
+    } else {
+      setFormData(user);
+      setIsCardOpen(true);
+    }
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    setUser(formData);
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setFormData(user);
+    setIsEditing(false);
+  };
+
+  return (
+    <div className="relative ml-auto flex items-center" ref={dropdownRef}>
+      {/* Tombol Trigger Akun di Kanan Atas */}
+      <button
+        type="button"
+        onClick={handleToggleCard}
+        className="group flex items-center gap-2 rounded-lg px-2 py-1 transition-colors duration-200 hover:bg-slate-800"
+      >
+        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6cb8f7]/20">
+          <LuUserRound size={19} color="#6cb8f7" />
+        </div>
+
+        <div className="hidden text-left sm:block">
+          <p className="text-sm font-semibold leading-5 text-white">
+            {user.name}
+          </p>
+          <p className="text-xs font-medium leading-4 text-slate-300">
+            {user.role}
+          </p>
+        </div>
+
+        <LuChevronDown
+          size={16}
+          className={`text-slate-300 transition-transform duration-200 group-hover:text-[#6cb8f7] ${
+            isCardOpen ? "rotate-180 text-[#6cb8f7]" : ""
+          }`}
+        />
+      </button>
+
+      {/* Card Profil & Edit Akun */}
+      <div
+        className={`account-dropdown-card ${
+          isCardOpen ? "account-card-open" : "account-card-closed"
+        }`}
+      >
+        <div className="account-card-header">
+          <span className="account-card-title">
+            {isEditing ? "Edit Informasi Akun" : "Profil Akun"}
+          </span>
+          <button
+            type="button"
+            onClick={handleToggleCard}
+            className="account-close-btn"
+            aria-label="Tutup card akun"
+          >
+            <LuX size={16} />
+          </button>
+        </div>
+
+        {isEditing ? (
+          <form onSubmit={handleSave} className="account-edit-form">
+            <div className="account-form-group">
+              <label>Nama Lengkap</label>
+              <input
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                className="account-input"
+                required
+              />
+            </div>
+
+            <div className="account-form-group">
+              <label>Email</label>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                className="account-input"
+                required
+              />
+            </div>
+
+            <div className="account-form-group">
+              <label>Role / Peran</label>
+              <input
+                type="text"
+                name="role"
+                value={formData.role}
+                className="account-input"
+                disabled
+              />
+            </div>
+
+            <div className="account-form-actions">
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="account-btn-cancel"
+              >
+                Batal
+              </button>
+              <button type="submit" className="account-btn-save">
+                Simpan
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="account-view-body">
+            <div className="account-avatar-box">
+              <div className="account-avatar-circle">
+                <LuUserRound size={24} color="#6cb8f7" />
+              </div>
+              <div>
+                <h4 className="account-user-name">{user.name}</h4>
+                <span className="account-role-badge">{user.role}</span>
+              </div>
+            </div>
+
+            <div className="account-info-list">
+              <div className="account-info-item">
+                <LuMail size={14} color="#6cb8f7" />
+                <span>{user.email}</span>
+              </div>
+              <div className="account-info-item">
+                <LuShield size={14} color="#6cb8f7" />
+                <span>Hak Akses: {user.role}</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="account-btn-edit"
+            >
+              <LuPencil size={13} />
+              <span>Edit Akun</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default AccountDropdown;

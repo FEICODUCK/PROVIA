@@ -296,6 +296,280 @@
   width: 100%;
 }
 
+/* === CARD PROFIL & EDIT AKUN DI NAVBAR (PUTIH BERSIH + TRANSISI) === */
+.account-dropdown-card {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  border: 1px solid #e5e7eb;
+  padding: 14px;
+  z-index: 60;
+  color: #1f2937;
+  transform-origin: top right;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+.account-card-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.account-card-closed {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.account-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.account-card-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.account-close-btn {
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.account-close-btn:hover {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+/* Mode Tampil Akun */
+.account-view-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.account-avatar-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.account-avatar-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: rgba(108, 184, 247, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.account-user-name {
+  margin: 0 0 2px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.account-role-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2563eb;
+  background-color: #eff6ff;
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+.account-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background-color: #f9fafb;
+  border: 1px solid #f3f4f6;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.account-info-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #4b5563;
+  word-break: break-all;
+}
+
+.account-btn-edit {
+  width: 100%;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: none;
+  background-color: #6cb8f7;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: opacity 0.2s ease;
+}
+
+.account-btn-edit:hover {
+  opacity: 0.88;
+}
+
+/* Mode Edit Akun */
+.account-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.account-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-form-group label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.account-input {
+  padding: 5px 8px;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  border: 1.5px solid #9dd1fc;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #111827;
+  transition: border-color 0.15s ease;
+}
+
+.account-input:focus {
+  outline: none;
+  border-color: #6cb8f7;
+}
+
+.account-input:disabled {
+  background-color: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.account-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.account-btn-cancel,
+.account-btn-save {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+  cursor: pointer;
+  margin: 0;
+  transition: opacity 0.2s ease;
+}
+
+.account-btn-cancel {
+  background-color: #fb8181;
+}
+
+.account-btn-save {
+  background-color: #03b503;
+}
+
+.account-btn-cancel:hover,
+.account-btn-save:hover {
+  opacity: 0.85;
+} 
+
+/* list kosong */
+.empty-state-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border-radius: 12px;
+  padding: 48px 24px;
+  margin-top: 12px;
+}
+
+.empty-state-image-wrapper {
+  width: 180px;
+  height: 180px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 2px dashed #cbd5e1; /* Penanda area placeholder sebelum gambar diisi */
+  overflow: hidden;
+}
+
+.empty-state-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.empty-state-img[src=""] {
+  opacity: 0;
+}
+
+.empty-state-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 6px 0;
+}
+
+.empty-state-desc {
+  font-size: 14px;
+  color: #6b7280;
+  max-width: 400px;
+  margin: 0;
+  line-height: 1.5;
+}
+
 @media screen and (max-width: 800px) {
   .app-title {
     margin: 20px 0px;

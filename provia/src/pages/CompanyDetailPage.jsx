@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { LuArrowLeft, LuMapPin, LuUsers, LuBriefcase } from 'react-icons/lu';
 import { AiTwotoneEdit } from 'react-icons/ai';

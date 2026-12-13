@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Routes, Route } from 'react-router';
 import DashboardLayout from './layouts/Dashboard';
 import InternshipListPage from './pages/InternshipListPage';
@@ -31,14 +31,28 @@ const App = () => {
     setInternships(internships.filter((item) => item.id !== Number(id)));
   };
 
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredInternships = internships.filter((item) => {
+    const keyword = searchQuery.toLowerCase();
+    return (
+      item.posisi?.toLowerCase().includes(keyword) ||
+      item.perusahaan?.toLowerCase().includes(keyword) ||
+      item.lokasi?.toLowerCase().includes(keyword)
+    );
+  });
+
   return (
-    <DashboardLayout>
+    <DashboardLayout
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+    >
       <Routes>
         <Route
           path="/"
           element={
             <InternshipListPage
-              internships={internships}
+              internships={filteredInternships}
               onCreate={onCreateInternship}
             />
           }

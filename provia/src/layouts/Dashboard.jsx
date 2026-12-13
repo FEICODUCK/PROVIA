@@ -2,7 +2,7 @@ import { useState } from "react";
 import AppNavbar from "../components/common/Navbar";
 import Sidebar from "../components/common/Sidebar";
 
-function DashboardLayout({ children }) {
+function DashboardLayout({ children, searchQuery, onSearchChange }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -12,6 +12,8 @@ function DashboardLayout({ children }) {
       {/* Navbar */}
       <AppNavbar
         onMenuClick={() => setMobileOpen(true)}
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
       />
 
       {/* Sidebar */}
