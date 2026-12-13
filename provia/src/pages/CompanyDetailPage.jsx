@@ -3,8 +3,10 @@ import { useParams, useNavigate } from 'react-router';
 import { LuArrowLeft, LuMapPin, LuUsers, LuBriefcase } from 'react-icons/lu';
 import { AiTwotoneEdit } from 'react-icons/ai';
 import { MdDeleteForever } from 'react-icons/md';
+import { useAuth } from '../services/AuthContext'; // Sesuaikan jika folder kamu bernama ../context/AuthContext
 
 const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
+  const { user } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -23,6 +25,7 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
     }
   );
 
+  // 1. Cek ketersediaan data terlebih dahulu sebelum membaca properti internship
   if (!internship) {
     return (
       <div className="detail-page">
@@ -39,6 +42,12 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
       </div>
     );
   }
+
+  // 2. Cek hak akses kelola (Admin bisa semua; Alumni & Dosen bisa kelola milik sendiri atau data bawaan)
+  const canManageInternship =
+    user?.role === 'Admin' ||
+    (['Alumni', 'Dosen'].includes(user?.role) &&
+      (!internship.createdById || internship.createdById === user.id));
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -64,7 +73,7 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
       </button>
 
       <div className="detail-card">
-        {isEditing ? (
+        {isEditing && canManageInternship ? (
           <form onSubmit={handleSave} className="detail-edit-form">
             <h2 className="detail-title">Edit Informasi Tempat Magang</h2>
 
@@ -188,27 +197,30 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
                 </div>
               </div>
 
-              <div className="detail-actions">
-                <button
-                  onClick={() => {
-                    setFormData(internship);
-                    setIsEditing(true);
-                  }}
-                  className="edit-input-submit add"
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <AiTwotoneEdit size={16} />
-                  <span>Edit</span>
-                </button>
-                <button
-                  onClick={handleDelete}
-                  className="edit-input-cancel cancel"
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-                >
-                  <MdDeleteForever size={18} />
-                  <span>Hapus</span>
-                </button>
-              </div>
+              {/* 3. Tombol Edit & Hapus hanya muncul untuk Admin, Dosen, dan Alumni */}
+              {canManageInternship && (
+                <div className="detail-actions">
+                  <button
+                    onClick={() => {
+                      setFormData(internship);
+                      setIsEditing(true);
+                    }}
+                    className="edit-input-submit add"
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <AiTwotoneEdit size={16} />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    className="edit-input-cancel cancel"
+                    style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <MdDeleteForever size={18} />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="detail-meta-grid">

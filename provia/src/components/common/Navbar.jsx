@@ -1,8 +1,12 @@
 import { LuMenu } from "react-icons/lu";
+import { useAuth } from "../../services/AuthContext";
 import SearchBar from "../ui/SearchBar";
 import AccountDropdown from "../ui/AccountDropDown";
+import { Link } from "react-router"; 
 
 function AppNavbar({ onMenuClick, searchQuery, onSearchChange }) {
+  const { user, switchRole } = useAuth();
+
   return (
     <header className="sticky top-0 z-40 flex h-16 w-full items-center justify-between gap-3 border-b border-slate-800 bg-slate-900 px-5 shadow-sm">
       {/* Bagian Kiri */}
@@ -17,17 +21,31 @@ function AppNavbar({ onMenuClick, searchQuery, onSearchChange }) {
         </button>
       </div>
 
-      {/* Bagian Tengah (SearchBar Selalu Presisi di Tengah) */}
+      {/* Bagian Tengah */}
       <div className="flex w-full max-w-md justify-center">
-        <SearchBar
-          searchQuery={searchQuery}
-          onSearchChange={onSearchChange}
-        />
+        <SearchBar searchQuery={searchQuery} onSearchChange={onSearchChange} />
       </div>
 
-      {/* Bagian Kanan (Akun / Profil) */}
-      <div className="flex flex-1 items-center justify-end">
-        <AccountDropdown />
+      {/* Bagian Kanan */}
+      <div className="flex flex-1 items-center justify-end gap-2">
+        {user ? (
+          <AccountDropdown />
+        ) : (
+          <>
+            <Link
+              to="/login"
+              className="rounded-lg border border-slate-700 px-3.5 py-1.5 text-sm font-semibold text-slate-200 transition-colors hover:border-[#6cb8f7] hover:text-[#6cb8f7]"
+            >
+              Login
+            </Link>
+            <Link
+              to="/register"
+              className="rounded-lg bg-[#6cb8f7] px-3.5 py-1.5 text-sm font-semibold text-slate-900 transition-opacity hover:opacity-90"
+            >
+              Daftar
+            </Link>
+          </>
+        )}
       </div>
     </header>
   );

@@ -533,14 +533,13 @@
 }
 
 .empty-state-image-wrapper {
-  width: 180px;
-  height: 180px;
+  width: 250px;
+  height: 250px;
   margin-bottom: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  border: 2px dashed #cbd5e1; /* Penanda area placeholder sebelum gambar diisi */
   overflow: hidden;
 }
 

@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
+import { NavLink } from "react-router";
 import {
   LuLayoutDashboard,
   LuUsers,
   LuUserRound,
-  LuLogOut,
+  LuUserPlus,
   LuMenu,
   LuX,
 } from "react-icons/lu";
 import { FaNewspaper } from "react-icons/fa6";
+import { useAuth } from "../../services/AuthContext";
 
 function Sidebar({
   collapsed,
@@ -15,12 +17,12 @@ function Sidebar({
   mobileOpen,
   onClose,
 }) {
+  const { user } = useAuth();
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   // Trigger status transisi setiap kali status collapsed berubah
   useEffect(() => {
     setIsTransitioning(true);
-    // Fallback timer 300ms (sesuai duration-300) agar konten pasti muncul kembali
     const timer = setTimeout(() => {
       setIsTransitioning(false);
     }, 300);
@@ -28,12 +30,44 @@ function Sidebar({
     return () => clearTimeout(timer);
   }, [collapsed]);
 
-  const menuItems = [
-    { title: "Dashboard", icon: LuLayoutDashboard },
-    { title: "Profil", icon: LuUsers },
-    { title: "Laporan", icon: FaNewspaper },
-    { title: "Dosen", icon: LuUserRound },
+  // Daftar menu dengan pengaturan hak akses (roles) dan rute URL
+  const allMenuItems = [
+    {
+      title: "Dashboard",
+      icon: LuLayoutDashboard,
+      path: "/",
+      roles: ["Guest", "Mahasiswa", "Alumni", "Dosen", "Admin"],
+    },
+    {
+      title: "Profil",
+      icon: LuUsers,
+      path: "/profil",
+      roles: ["Mahasiswa", "Alumni", "Dosen", "Admin"],
+    },
+    {
+      title: "Laporan",
+      icon: FaNewspaper,
+      path: "/laporan",
+      roles: ["Mahasiswa", "Dosen", "Admin"],
+    },
+    {
+      title: "Dosen",
+      icon: LuUserRound,
+      path: "/dosen",
+      roles: ["Mahasiswa", "Dosen", "Admin"],
+    },
+    {
+      title: "Kelola Akun",
+      icon: LuUserPlus,
+      path: "/kelola-akun",
+      roles: ["Admin"], // Khusus Admin untuk mendaftarkan Dosen & Alumni
+    },
   ];
+
+  const currentRole = user?.role || "Guest";
+  const visibleMenuItems = allMenuItems.filter((item) =>
+    item.roles.includes(currentRole)
+  );
 
   // Kelas utilitas untuk menyembunyikan isi selama transisi lebar berlangsung
   const contentVisibilityClass = isTransitioning
@@ -107,21 +141,22 @@ function Sidebar({
         <nav
           className={`flex-1 space-y-2 overflow-y-auto overflow-x-hidden p-3 ${contentVisibilityClass}`}
         >
-          {menuItems.map((item, index) => {
+          {visibleMenuItems.map((item) => {
             const Icon = item.icon;
-            const active = index === 0;
 
             return (
-              <button
+              <NavLink
                 key={item.title}
+                to={item.path}
+                end={item.path === "/"}
                 title={collapsed ? item.title : ""}
                 onClick={onClose}
-                className={`
+                className={({ isActive }) => `
                   flex w-full items-center rounded-lg px-3 py-3
                   text-sm font-medium transition-colors duration-200
                   ${collapsed ? "md:justify-center md:px-0" : "gap-3 md:justify-start"}
                   ${
-                    active
+                    isActive
                       ? "bg-[#6cb8f7]/15 text-[#6cb8f7]"
                       : "text-slate-300 hover:bg-slate-700/70 hover:text-white"
                   }
@@ -132,23 +167,10 @@ function Sidebar({
                 {!collapsed && (
                   <span className="whitespace-nowrap">{item.title}</span>
                 )}
-              </button>
+              </NavLink>
             );
           })}
         </nav>
-
-        {/* Bagian Bawah: Pengaturan & Keluar */}
-        <div className={`shrink-0 p-3 ${contentVisibilityClass}`}>
-          <button
-            title={collapsed ? "Keluar" : ""}
-            className={`mt-1 flex w-full items-center rounded-lg px-3 py-3 text-sm text-rose-400 transition-colors hover:bg-rose-500/10 ${
-              collapsed ? "md:justify-center md:px-0" : "gap-3 md:justify-start"
-            }`}
-          >
-            <LuLogOut size={21} className="shrink-0" />
-            {!collapsed && <span>Keluar</span>}
-          </button>
-        </div>
       </aside>
     </>
   );

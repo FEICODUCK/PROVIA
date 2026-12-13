@@ -6,20 +6,22 @@ import {
   LuShield,
   LuPencil,
   LuX,
+  LuLogOut,
 } from "react-icons/lu";
+import { useAuth } from "../../services/AuthContext";
 
 function AccountDropdown() {
-  const [user, setUser] = useState({
-    name: "Fery",
-    email: "fery.admin@provia.ac.id",
-    role: "Admin",
-  });
+  const { user, updateUser, logout } = useAuth();
 
   const [isCardOpen, setIsCardOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState(user);
 
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    setFormData(user);
+  }, [user]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -33,6 +35,8 @@ function AccountDropdown() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [user]);
+
+  if (!user) return null;
 
   const handleToggleCard = () => {
     if (isCardOpen) {
@@ -55,13 +59,19 @@ function AccountDropdown() {
 
   const handleSave = (e) => {
     e.preventDefault();
-    setUser(formData);
+    updateUser(formData);
     setIsEditing(false);
   };
 
   const handleCancel = () => {
     setFormData(user);
     setIsEditing(false);
+  };
+
+  const handleLogout = () => {
+    setIsCardOpen(false);
+    setIsEditing(false);
+    logout();
   };
 
   return (
@@ -120,7 +130,7 @@ function AccountDropdown() {
               <input
                 type="text"
                 name="name"
-                value={formData.name}
+                value={formData?.name || ""}
                 onChange={handleChange}
                 className="account-input"
                 required
@@ -132,7 +142,7 @@ function AccountDropdown() {
               <input
                 type="email"
                 name="email"
-                value={formData.email}
+                value={formData?.email || ""}
                 onChange={handleChange}
                 className="account-input"
                 required
@@ -144,7 +154,7 @@ function AccountDropdown() {
               <input
                 type="text"
                 name="role"
-                value={formData.role}
+                value={formData?.role || ""}
                 className="account-input"
                 disabled
               />
@@ -186,14 +196,25 @@ function AccountDropdown() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className="account-btn-edit"
-            >
-              <LuPencil size={13} />
-              <span>Edit Akun</span>
-            </button>
+            <div className="flex flex-col gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="account-btn-edit"
+              >
+                <LuPencil size={13} />
+                <span>Edit Akun</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center justify-center gap-1.5 rounded-md border border-red-200 bg-red-50 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:bg-red-100"
+              >
+                <LuLogOut size={13} />
+                <span>Logout</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

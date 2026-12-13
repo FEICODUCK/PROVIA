@@ -2,7 +2,7 @@ import { FaSearchengin } from "react-icons/fa6";
 
 function SearchBar({ searchQuery, onSearchChange }) {
   return (
-    <div className="flex w-full items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 transition-colors focus-within:border-[#6cb8f7]">
+    <div className="flex w-full items-center gap-2 rounded-full border border-slate-700 bg-slate-800 px-3 py-2 transition-colors focus-within:border-[#6cb8f7]">
       {/* Ikon Kaca Pembesar duduk rapi di dalam flex */}
       <FaSearchengin size={25} className="shrink-0 text-slate-400" />
 
