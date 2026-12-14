@@ -89,6 +89,70 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const updateUserByAdmin = async (id, updatedData) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/users/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(updatedData),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        return {
+          success: false,
+          message: data.message || "Gagal memperbarui akun.",
+        };
+      }
+
+      setRegisteredUsers((prev) =>
+        prev.map((u) => (u.id === id ? data.user : u))
+      );
+
+      // Jika Admin mengedit akunnya sendiri, perbarui sesi aktif
+      if (user?.id === id) {
+        setUser(data.user);
+        localStorage.setItem("provia_active_user", JSON.stringify(data.user));
+      }
+
+      return { success: true, message: data.message };
+    } catch {
+      return {
+        success: false,
+        message: "Tidak dapat terhubung ke server Laravel.",
+      };
+    }
+  };
+
+  const deleteUserByAdmin = async (id) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/users/${id}`, {
+        method: "DELETE",
+        headers: { Accept: "application/json" },
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        return {
+          success: false,
+          message: data.message || "Gagal menghapus akun.",
+        };
+      }
+
+      setRegisteredUsers((prev) => prev.filter((u) => u.id !== id));
+
+      return { success: true, message: data.message };
+    } catch {
+      return {
+        success: false,
+        message: "Tidak dapat terhubung ke server Laravel.",
+      };
+    }
+  };
+
   const logout = () => {
     setUser(null);
     localStorage.removeItem("provia_active_user");

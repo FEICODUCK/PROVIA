@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, useNavigate, Navigate, Link } from "react-router";
-import { LuLock, LuUser, LuArrowLeft, LuShieldAlert } from "react-icons/lu";
+import { LuLock, LuUser, LuArrowLeft } from "react-icons/lu";
 import { useAuth } from "../services/AuthContext"; // Sesuaikan jika folder kamu ../context/AuthContext
 
 const STAFF_META = {
@@ -128,13 +128,6 @@ function StaffLoginPage() {
             Masuk
           </button>
         </form>
-
-        {/* Footer Info dengan ikon #6cb8f7 */}
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
-            <LuShieldAlert size={15} className="mt-0.5 shrink-0 text-[#6cb8f7]" />
-          </div>
-        </div>
       </div>
     </div>
   );

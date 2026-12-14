@@ -81,4 +81,65 @@ class AuthController extends Controller
             'user' => $this->formatUser($user),
         ], 201);
     }
+
+    // Edit data akun oleh Admin
+    public function update(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        // Pastikan identifier/email tidak bentrok dengan akun lain
+        $exists = User::where('id', '!=', $id)
+            ->where(function ($q) use ($request) {
+                $q->where('identifier', $request->identifier)
+                  ->orWhere('email', $request->email);
+            })
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'success' => false,
+                'message' => 'NIDN/ID atau Email sudah digunakan oleh akun lain.',
+            ], 422);
+        }
+
+        $dataToUpdate = [
+            'name' => $request->name,
+            'identifier' => $request->identifier,
+            'email' => $request->email,
+            'role' => $request->role,
+        ];
+
+        // Kata sandi hanya diubah jika Admin mengisi kolom password baru
+        if (!empty($request->password)) {
+            $dataToUpdate['password'] = Hash::make($request->password);
+        }
+
+        $user->update($dataToUpdate);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Data akun berhasil diperbarui.',
+            'user' => $this->formatUser($user),
+        ]);
+    }
+
+    // Hapus akun oleh Admin
+    public function destroy($id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->role === 'Admin') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Administrator tidak dapat dihapus.',
+            ], 403);
+        }
+
+        $user->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Akun berhasil dihapus.',
+        ]);
+    }
 }

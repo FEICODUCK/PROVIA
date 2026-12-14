@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { Navigate } from "react-router";
-import { LuUserPlus, LuCheck } from "react-icons/lu";
+import { LuUserPlus, LuPencil, LuTrash2, LuX } from "react-icons/lu";
 import { useAuth } from "../services/AuthContext";
 
 function AdminRegisterUserPage() {
-  const { user, registeredUsers, registerByAdmin } = useAuth();
+  const {
+    user,
+    registeredUsers,
+    registerByAdmin,
+    updateUserByAdmin,
+    deleteUserByAdmin,
+  } = useAuth();
 
+  const [editingId, setEditingId] = useState(null);
   const [role, setRole] = useState("Dosen");
   const [name, setName] = useState("");
   const [identifier, setIdentifier] = useState("");
@@ -13,35 +20,101 @@ function AdminRegisterUserPage() {
   const [password, setPassword] = useState("");
   const [feedback, setFeedback] = useState({ type: "", text: "" });
 
-  // Lindungi halaman: selain Admin otomatis dikembalikan ke beranda
   if (user?.role !== "Admin") {
     return <Navigate to="/" replace />;
   }
+
+  const resetForm = () => {
+    setEditingId(null);
+    setRole("Dosen");
+    setName("");
+    setIdentifier("");
+    setEmail("");
+    setPassword("");
+  };
+
+  const handleStartEdit = (acc) => {
+    setFeedback({ type: "", text: "" });
+    setEditingId(acc.id);
+    setRole(acc.role);
+    setName(acc.name);
+    setIdentifier(acc.identifier);
+    setEmail(acc.email);
+    setPassword("");
+  };
+
+  const handleDelete = async (acc) => {
+    const confirmed = window.confirm(
+      `Yakin ingin menghapus akun ${acc.role} "${acc.name}"?`
+    );
+    if (!confirmed) return;
+
+    setFeedback({ type: "", text: "" });
+    const res = await deleteUserByAdmin(acc.id);
+
+    if (res.success) {
+      if (editingId === acc.id) resetForm();
+      setFeedback({
+        type: "success",
+        text: res.message || `Akun ${acc.name} berhasil dihapus.`,
+      });
+    } else {
+      setFeedback({
+        type: "error",
+        text: res.message || "Gagal menghapus akun.",
+      });
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFeedback({ type: "", text: "" });
 
-    const res = await registerByAdmin({ name, identifier, email, password, role });
+    if (editingId) {
+      const res = await updateUserByAdmin(editingId, {
+        name,
+        identifier,
+        email,
+        password,
+        role,
+      });
 
-    if (res.success) {
-      setFeedback({
-        type: "success",
-        text: res.message || `Akun ${role} berhasil didaftarkan.`,
-      });
-      setName("");
-      setIdentifier("");
-      setEmail("");
-      setPassword("");
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text: res.message || `Akun ${role} berhasil diperbarui.`,
+        });
+        resetForm();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.message || "Gagal memperbarui akun.",
+        });
+      }
     } else {
-      setFeedback({
-        type: "error",
-        text: res.message || "Gagal mendaftarkan akun.",
+      const res = await registerByAdmin({
+        name,
+        identifier,
+        email,
+        password,
+        role,
       });
+
+      if (res.success) {
+        setFeedback({
+          type: "success",
+          text: res.message || `Akun ${role} berhasil didaftarkan.`,
+        });
+        resetForm();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.message || "Gagal mendaftarkan akun.",
+        });
+      }
     }
   };
 
-  // Filter akun Dosen & Alumni untuk ditampilkan di tabel ringkas
   const staffAccounts = registeredUsers.filter((u) =>
     ["Dosen", "Alumni"].includes(u.role)
   );
@@ -53,16 +126,38 @@ function AdminRegisterUserPage() {
           Kelola & Daftarkan Akun Dosen / Alumni
         </h1>
         <p className="text-sm text-slate-500">
-          Akun Dosen dan Alumni didaftarkan oleh Admin agar dapat mengakses portal login masing-masing.
+          Admin dapat mendaftarkan akun baru, memperbarui data, maupun menghapus akun Dosen dan Alumni.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        {/* Form Pendaftaran oleh Admin */}
+        {/* Form Pendaftaran / Edit oleh Admin */}
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
-          <div className="mb-4 flex items-center gap-2 text-slate-900">
-            <LuUserPlus size={20} color="#6cb8f7" />
-            <h2 className="text-base font-bold">Tambah Akun Baru</h2>
+          <div className="mb-4 flex items-center justify-between text-slate-900">
+            <div className="flex items-center gap-2">
+              {editingId ? (
+                <LuPencil size={19} color="#6cb8f7" />
+              ) : (
+                <LuUserPlus size={20} color="#6cb8f7" />
+              )}
+              <h2 className="text-base font-bold">
+                {editingId ? "Edit Akun Terdaftar" : "Tambah Akun Baru"}
+              </h2>
+            </div>
+
+            {editingId && (
+              <button
+                type="button"
+                onClick={() => {
+                  resetForm();
+                  setFeedback({ type: "", text: "" });
+                }}
+                className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-200"
+              >
+                <LuX size={13} />
+                <span>Batal</span>
+              </button>
+            )}
           </div>
 
           {feedback.text && (
@@ -101,7 +196,9 @@ function AdminRegisterUserPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={
-                  role === "Dosen" ? "Dr. Budi Santoso" : "Siti Nurhaliza, S.Kom."
+                  role === "Dosen"
+                    ? "Dr. Budi Santoso"
+                    : "Siti Nurhaliza, S.Kom."
                 }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#6cb8f7] focus:outline-none"
                 required
@@ -138,15 +235,21 @@ function AdminRegisterUserPage() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Kata Sandi Awal
+                {editingId
+                  ? "Kata Sandi Baru (Kosongkan jika tetap)"
+                  : "Kata Sandi Awal"}
               </label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Buat kata sandi sementara"
+                placeholder={
+                  editingId
+                    ? "Isi hanya jika ingin reset password"
+                    : "Buat kata sandi sementara"
+                }
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#6cb8f7] focus:outline-none"
-                required
+                required={!editingId}
               />
             </div>
 
@@ -154,7 +257,7 @@ function AdminRegisterUserPage() {
               type="submit"
               className="mt-2 w-full rounded-lg bg-[#6cb8f7] py-2.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
             >
-              Daftarkan Akun {role}
+              {editingId ? "Simpan Perubahan" : `Daftarkan Akun ${role}`}
             </button>
           </form>
         </div>
@@ -166,32 +269,59 @@ function AdminRegisterUserPage() {
           </h2>
 
           <div className="flex flex-col gap-2.5">
-            {staffAccounts.map((acc) => (
-              <div
-                key={acc.id}
-                className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-4 py-3"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-bold text-slate-900">{acc.name}</p>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        acc.role === "Dosen"
-                          ? "bg-purple-100 text-purple-700"
-                          : "bg-emerald-100 text-emerald-700"
-                      }`}
-                    >
-                      {acc.role}
-                    </span>
+            {staffAccounts.map((acc) => {
+              const isBeingEdited = editingId === acc.id;
+              return (
+                <div
+                  key={acc.id}
+                  className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-3 transition-colors ${
+                    isBeingEdited
+                      ? "border-[#6cb8f7] bg-[#6cb8f7]/10"
+                      : "border-slate-100 bg-slate-50"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        {acc.name}
+                      </p>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          acc.role === "Dosen"
+                            ? "bg-purple-100 text-purple-700"
+                            : "bg-emerald-100 text-emerald-700"
+                        }`}
+                      >
+                        {acc.role}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-slate-500">
+                      {acc.email} • ID: {acc.identifier}
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-500">
-                    {acc.email} • ID: {acc.identifier}
-                  </p>
-                </div>
 
-                <LuCheck size={18} className="text-emerald-500" />
-              </div>
-            ))}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleStartEdit(acc)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#6cb8f7] hover:text-[#6cb8f7]"
+                    >
+                      <LuPencil size={13} />
+                      <span>Edit</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(acc)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+                    >
+                      <LuTrash2 size={13} />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

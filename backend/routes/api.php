@@ -15,3 +15,4 @@ Route::get('/progress', [InternshipProgressController::class, 'index']);
 Route::post('/progress', [InternshipProgressController::class, 'store']);
 Route::patch('/progress/{id}', [InternshipProgressController::class, 'update']);
 Route::post('/progress/{id}/upload', [InternshipProgressController::class, 'uploadReport']);
+Route::delete('/users/{id}', [AuthController::class, 'destroy']);
