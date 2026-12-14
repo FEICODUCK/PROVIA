@@ -84,7 +84,7 @@ function StudentAuthPage() {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Contoh: Rizky Pratama"
+                    placeholder="Contoh: Fery Harmawan"
                     className="w-full text-sm text-slate-900 focus:outline-none"
                     required
                   />
@@ -101,7 +101,7 @@ function StudentAuthPage() {
                     type="text"
                     value={nim}
                     onChange={(e) => setNim(e.target.value)}
-                    placeholder="Contoh: 237006001"
+                    placeholder="Contoh: 2505619"
                     className="w-full text-sm text-slate-900 focus:outline-none"
                     required
                   />
@@ -184,7 +184,7 @@ function StudentAuthPage() {
             </>
           ) : (
             <>
-              Belum memiliki akun mahasiswa?{" "}
+              Belum memiliki akun?{" "}
               <Link
                 to="/register"
                 onClick={() => setErrorMsg("")}

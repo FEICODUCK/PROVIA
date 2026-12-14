@@ -1,13 +1,32 @@
 import { useNavigate } from 'react-router';
-import { LuMapPin, LuUsers } from 'react-icons/lu';
+import { LuMapPin, LuUsers, LuSend, LuCheck } from 'react-icons/lu';
+import { useAuth } from '../../services/AuthContext'; // Sesuaikan path jika folder kamu ../../context/AuthContext
 
-const InternshipCard = ({ internship }) => {
+const InternshipCard = ({ internship, onApply, progressList = [] }) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const isMahasiswa = user?.role === 'Mahasiswa';
+  const isApplied =
+    isMahasiswa &&
+    progressList.some(
+      (p) =>
+        (p.studentId === user.id || p.nim === user.identifier) &&
+        p.internshipId === internship.id
+    );
+
+  const handleApplyClick = (e) => {
+    e.stopPropagation();
+    if (onApply) {
+      onApply(internship);
+      navigate('/progres-magang');
+    }
+  };
 
   return (
     <div className="card bg-white p-4 flex flex-col justify-between">
       <div>
-        {/* ini untuk header */}
+        {/* Header Card */}
         <div className="flex items-center justify-between mb-3">
           <img
             src={internship.logoURL || 'https://via.placeholder.com/48'}
@@ -19,7 +38,7 @@ const InternshipCard = ({ internship }) => {
           </span>
         </div>
 
-        {/* ini untuk perusahaan */}
+        {/* Posisi & Perusahaan */}
         <h4 className="text-base font-bold text-gray-800 line-clamp-1">
           {internship.posisi}
         </h4>
@@ -27,7 +46,7 @@ const InternshipCard = ({ internship }) => {
           {internship.perusahaan}
         </p>
 
-        {/* ini untuk lokasi sama kuotanya berapa */}
+        {/* Lokasi & Kuota */}
         <div className="space-y-1.5 text-xs text-gray-500 mb-3">
           <div className="flex items-center gap-1.5">
             <LuMapPin size={14} className="shrink-0" />
@@ -45,13 +64,41 @@ const InternshipCard = ({ internship }) => {
         </p>
       </div>
 
-      {/* Tombol Pindah ke Halaman Perusahaan */}
-      <button
-        onClick={() => navigate(`/perusahaan/${internship.id}`)}
-        className="mt-4 w-full py-2 rounded-lg bg-[#6cb8f7] hover:bg-[#9dd1fc] text-white text-sm font-medium transition-colors cursor-pointer"
-      >
-        Lihat Detail Perusahaan
-      </button>
+      {/* Tombol Aksi */}
+      <div className="mt-4 flex flex-col gap-2">
+        {isMahasiswa &&
+          (isApplied ? (
+            <button
+              type="button"
+              onClick={() => navigate('/progres-magang')}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-50 py-2 text-xs font-bold text-emerald-600 transition-colors hover:bg-emerald-100 cursor-pointer"
+            >
+              <LuCheck size={14} />
+              <span>Sudah Diajukan</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleApplyClick}
+              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#6cb8f7] hover:bg-[#9dd1fc] py-2 text-xs font-bold text-white transition-colors cursor-pointer"
+            >
+              <LuSend size={13} />
+              <span>Ajukan Magang</span>
+            </button>
+          ))}
+
+        <button
+          type="button"
+          onClick={() => navigate(`/perusahaan/${internship.id}`)}
+          className={`w-full py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+            isMahasiswa
+              ? 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#6cb8f7] hover:text-[#6cb8f7]'
+              : 'bg-[#6cb8f7] hover:bg-[#9dd1fc] text-white'
+          }`}
+        >
+          Lihat Detail Perusahaan
+        </button>
+      </div>
     </div>
   );
 };

@@ -3,12 +3,14 @@ import {
   LuUserRound,
   LuChevronDown,
   LuMail,
-  LuShield,
+  LuIdCard,
+  LuGraduationCap,
+  LuBookOpen,
   LuPencil,
   LuX,
   LuLogOut,
 } from "react-icons/lu";
-import { useAuth } from "../../services/AuthContext";
+import { useAuth } from "../../services/AuthContext"; // Sesuaikan jika folder kamu ../../context/AuthContext
 
 function AccountDropdown() {
   const { user, updateUser, logout } = useAuth();
@@ -37,6 +39,8 @@ function AccountDropdown() {
   }, [user]);
 
   if (!user) return null;
+
+  const isMahasiswa = user.role === "Mahasiswa";
 
   const handleToggleCard = () => {
     if (isCardOpen) {
@@ -111,7 +115,11 @@ function AccountDropdown() {
       >
         <div className="account-card-header">
           <span className="account-card-title">
-            {isEditing ? "Edit Informasi Akun" : "Profil Akun"}
+            {isEditing
+              ? "Edit Profil"
+              : isMahasiswa
+              ? "Profil Mahasiswa"
+              : "Informasi Akun"}
           </span>
           <button
             type="button"
@@ -137,6 +145,48 @@ function AccountDropdown() {
               />
             </div>
 
+            {isMahasiswa && (
+              <>
+                <div className="account-form-group">
+                  <label>NIM</label>
+                  <input
+                    type="text"
+                    name="identifier"
+                    value={formData?.identifier || ""}
+                    onChange={handleChange}
+                    className="account-input"
+                    required
+                  />
+                </div>
+
+                <div className="account-form-group">
+                  <label>Program Studi</label>
+                  <input
+                    type="text"
+                    name="prodi"
+                    value={formData?.prodi || ""}
+                    onChange={handleChange}
+                    placeholder="Contoh: Teknik Informatika"
+                    className="account-input"
+                  />
+                </div>
+
+                <div className="account-form-group">
+                  <label>Semester</label>
+                  <input
+                    type="number"
+                    name="semester"
+                    min="1"
+                    max="14"
+                    value={formData?.semester || ""}
+                    onChange={handleChange}
+                    placeholder="Contoh: 6"
+                    className="account-input"
+                  />
+                </div>
+              </>
+            )}
+
             <div className="account-form-group">
               <label>Email</label>
               <input
@@ -146,17 +196,6 @@ function AccountDropdown() {
                 onChange={handleChange}
                 className="account-input"
                 required
-              />
-            </div>
-
-            <div className="account-form-group">
-              <label>Role / Peran</label>
-              <input
-                type="text"
-                name="role"
-                value={formData?.role || ""}
-                className="account-input"
-                disabled
               />
             </div>
 
@@ -185,15 +224,43 @@ function AccountDropdown() {
               </div>
             </div>
 
+            {/* Daftar Informasi Profil (Tanpa baris Hak Akses) */}
             <div className="account-info-list">
-              <div className="account-info-item">
-                <LuMail size={14} color="#6cb8f7" />
-                <span>{user.email}</span>
-              </div>
-              <div className="account-info-item">
-                <LuShield size={14} color="#6cb8f7" />
-                <span>Hak Akses: {user.role}</span>
-              </div>
+              {isMahasiswa ? (
+                <>
+                  <div className="account-info-item">
+                    <LuIdCard size={14} color="#6cb8f7" />
+                    <span>NIM: {user.identifier || "-"}</span>
+                  </div>
+                  <div className="account-info-item">
+                    <LuGraduationCap size={14} color="#6cb8f7" />
+                    <span>Prodi: {user.prodi || "Informatika"}</span>
+                  </div>
+                  <div className="account-info-item">
+                    <LuBookOpen size={14} color="#6cb8f7" />
+                    <span>Semester: {user.semester || "6"}</span>
+                  </div>
+                  <div className="account-info-item">
+                    <LuMail size={14} color="#6cb8f7" />
+                    <span>{user.email}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {user.identifier && (
+                    <div className="account-info-item">
+                      <LuIdCard size={14} color="#6cb8f7" />
+                      <span>
+                        {user.role === "Dosen" ? "NIDN" : "ID"}: {user.identifier}
+                      </span>
+                    </div>
+                  )}
+                  <div className="account-info-item">
+                    <LuMail size={14} color="#6cb8f7" />
+                    <span>{user.email}</span>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="flex flex-col gap-1.5 pt-1">
@@ -203,7 +270,7 @@ function AccountDropdown() {
                 className="account-btn-edit"
               >
                 <LuPencil size={13} />
-                <span>Edit Akun</span>
+                <span>{isMahasiswa ? "Edit Profil" : "Edit Akun"}</span>
               </button>
 
               <button

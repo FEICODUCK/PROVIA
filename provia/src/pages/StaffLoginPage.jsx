@@ -20,7 +20,6 @@ const STAFF_META = {
     subtitle: "Masuk menggunakan NIDN atau email dosen yang telah terdaftar.",
     idLabel: "NIDN atau Email Dosen",
     idPlaceholder: "0412088501 atau budi.dosen@provia.ac.id",
-    note: "Belum memiliki akun? Akun Dosen didaftarkan langsung oleh Admin.",
   },
   alumni: {
     role: "Alumni",
@@ -29,7 +28,6 @@ const STAFF_META = {
     subtitle: "Masuk untuk membagikan dan mengelola informasi tempat magang.",
     idLabel: "Email atau ID Alumni",
     idPlaceholder: "siti.alumni@provia.ac.id",
-    note: "Belum memiliki akun? Akun Alumni didaftarkan oleh Admin.",
   },
 };
 
@@ -135,7 +133,6 @@ function StaffLoginPage() {
         <div className="mt-5 border-t border-slate-100 pt-4">
           <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
             <LuShieldAlert size={15} className="mt-0.5 shrink-0 text-[#6cb8f7]" />
-            <span>{meta.note}</span>
           </div>
         </div>
       </div>

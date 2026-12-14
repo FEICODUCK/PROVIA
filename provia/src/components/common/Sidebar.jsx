@@ -2,25 +2,18 @@ import { useState, useEffect } from "react";
 import { NavLink } from "react-router";
 import {
   LuLayoutDashboard,
-  LuUsers,
-  LuUserRound,
+  LuBriefcase,
+  LuGitCommitHorizontal,
   LuUserPlus,
   LuMenu,
   LuX,
 } from "react-icons/lu";
-import { FaNewspaper } from "react-icons/fa6";
-import { useAuth } from "../../services/AuthContext";
+import { useAuth } from "../../services/AuthContext"; // Sesuaikan path folder kamu
 
-function Sidebar({
-  collapsed,
-  onToggle,
-  mobileOpen,
-  onClose,
-}) {
+function Sidebar({ collapsed, onToggle, mobileOpen, onClose }) {
   const { user } = useAuth();
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  // Trigger status transisi setiap kali status collapsed berubah
   useEffect(() => {
     setIsTransitioning(true);
     const timer = setTimeout(() => {
@@ -30,53 +23,45 @@ function Sidebar({
     return () => clearTimeout(timer);
   }, [collapsed]);
 
-  // Daftar menu dengan pengaturan hak akses (roles) dan rute URL
+  if (!user) return null;
+
   const allMenuItems = [
     {
       title: "Dashboard",
       icon: LuLayoutDashboard,
       path: "/",
-      roles: ["Guest", "Mahasiswa", "Alumni", "Dosen", "Admin"],
-    },
-    {
-      title: "Profil",
-      icon: LuUsers,
-      path: "/profil",
       roles: ["Mahasiswa", "Alumni", "Dosen", "Admin"],
     },
     {
-      title: "Laporan",
-      icon: FaNewspaper,
-      path: "/laporan",
-      roles: ["Mahasiswa", "Dosen", "Admin"],
+      title: "Tempat Magang",
+      icon: LuBriefcase,
+      path: "/tempat-magang",
+      roles: ["Mahasiswa", "Alumni", "Dosen", "Admin"],
     },
     {
-      title: "Dosen",
-      icon: LuUserRound,
-      path: "/dosen",
-      roles: ["Mahasiswa", "Dosen", "Admin"],
+      title: "Progres Magang",
+      icon: LuGitCommitHorizontal,
+      path: "/progres-magang",
+      roles: ["Mahasiswa", "Alumni", "Dosen", "Admin"],
     },
     {
       title: "Kelola Akun",
       icon: LuUserPlus,
       path: "/kelola-akun",
-      roles: ["Admin"], // Khusus Admin untuk mendaftarkan Dosen & Alumni
+      roles: ["Admin"],
     },
   ];
 
-  const currentRole = user?.role || "Guest";
   const visibleMenuItems = allMenuItems.filter((item) =>
-    item.roles.includes(currentRole)
+    item.roles.includes(user.role)
   );
 
-  // Kelas utilitas untuk menyembunyikan isi selama transisi lebar berlangsung
   const contentVisibilityClass = isTransitioning
     ? "md:opacity-0 md:invisible"
     : "md:opacity-100 md:visible transition-opacity duration-200";
 
   return (
     <>
-      {/* Overlay Mobile */}
       {mobileOpen && (
         <div
           onClick={onClose}
@@ -104,7 +89,6 @@ function Sidebar({
           }
         `}
       >
-        {/* Header Logo PROVIA */}
         <div
           className={`flex h-16 shrink-0 items-center border-b border-slate-800 bg-slate-900 ${
             collapsed ? "justify-center px-0" : "justify-between px-3"
@@ -118,7 +102,6 @@ function Sidebar({
             </span>
           )}
 
-          {/* Desktop Burger (Tetap terlihat sebagai tombol kendali) */}
           <button
             onClick={onToggle}
             aria-label="Toggle sidebar"
@@ -127,7 +110,6 @@ function Sidebar({
             <LuMenu size={24} />
           </button>
 
-          {/* Mobile Close */}
           <button
             onClick={onClose}
             aria-label="close sidebar"
@@ -137,7 +119,6 @@ function Sidebar({
           </button>
         </div>
 
-        {/* Menu Navigasi */}
         <nav
           className={`flex-1 space-y-2 overflow-y-auto overflow-x-hidden p-3 ${contentVisibilityClass}`}
         >
@@ -163,7 +144,6 @@ function Sidebar({
                 `}
               >
                 <Icon size={21} className="shrink-0" />
-
                 {!collapsed && (
                   <span className="whitespace-nowrap">{item.title}</span>
                 )}
