@@ -8,16 +8,20 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    private function formatUser(User $u)
+    private function formatUser(User $user)
     {
+        $user->loadMissing('dosenPembimbing');
+
         return [
-            'id' => $u->id,
-            'name' => $u->name,
-            'identifier' => $u->identifier,
-            'email' => $u->email,
-            'role' => $u->role,
-            'prodi' => $u->prodi,
-            'semester' => $u->semester,
+            'id' => $user->id,
+            'name' => $user->name,
+            'identifier' => $user->identifier,
+            'email' => $user->email,
+            'role' => $user->role,
+            'prodi' => $user->prodi,
+            'semester' => $user->semester,
+            'dosenId' => $user->dosen_id,
+            'dosenName' => $user->dosenPembimbing ? $user->dosenPembimbing->name : null,
         ];
     }
 
@@ -74,6 +78,7 @@ class AuthController extends Controller
             'role' => $request->role ?? 'Mahasiswa',
             'prodi' => $request->prodi ?? ($request->role === 'Mahasiswa' ? 'Informatika' : null),
             'semester' => $request->semester ?? ($request->role === 'Mahasiswa' ? 6 : null),
+            'dosen_id' => ($request->role ?? 'Mahasiswa') === 'Mahasiswa' ? $request->dosen_id : null,
         ]);
 
         return response()->json([
@@ -107,6 +112,9 @@ class AuthController extends Controller
             'identifier' => $request->identifier,
             'email' => $request->email,
             'role' => $request->role,
+            'prodi' => $request->role === 'Mahasiswa' ? ($request->prodi ?? $user->prodi) : null,
+            'semester' => $request->role === 'Mahasiswa' ? ($request->semester ?? $user->semester) : null,
+            'dosen_id' => $request->role === 'Mahasiswa' ? ($request->dosen_id ?? null) : null,
         ];
 
         // Kata sandi hanya diubah jika Admin mengisi kolom password baru
@@ -142,4 +150,6 @@ class AuthController extends Controller
             'message' => 'Akun berhasil dihapus.',
         ]);
     }
+
+    
 }

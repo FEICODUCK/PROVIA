@@ -40,20 +40,38 @@ class InternshipProgressController extends Controller
     // Mahasiswa mengajukan magang dari Card / Detail Perusahaan
     public function store(Request $request)
     {
-        $progress = InternshipProgress::firstOrCreate(
-            [
-                'student_id' => $request->student_id,
-                'internship_id' => $request->internship_id,
-            ],
-            [
-                'alumni_status' => 'pending',
-                'dosen_status' => 'not_submitted',
-                'admin_status' => 'ongoing',
-            ]
-        );
+        // Cek apakah mahasiswa sudah diterima di tempat magang mana pun (dan tidak dibatalkan admin)
+        $alreadyAccepted = InternshipProgress::where('student_id', $request->student_id)
+            ->where('alumni_status', 'accepted')
+            ->where('admin_status', '!=', 'cancelled')
+            ->exists();
 
-        $progress->load(['student', 'internship']);
-        return response()->json($this->formatProgress($progress), 201);
+        if ($alreadyAccepted) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kamu sudah diterima di tempat magang dan tidak dapat mendaftar ke tempat magang lain.',
+            ], 422);
+        }
+
+        $existing = InternshipProgress::with(['student.dosenPembimbing', 'internship'])
+            ->where('student_id', $request->student_id)
+            ->where('internship_id', $request->internship_id)
+            ->first();
+
+        if ($existing) {
+            return response()->json($this->formatProgress($existing));
+        }
+
+        $created = InternshipProgress::create([
+            'student_id' => $request->student_id,
+            'internship_id' => $request->internship_id,
+            'alumni_status' => 'pending',
+            'dosen_status' => 'not_submitted',
+            'admin_status' => 'ongoing',
+        ]);
+
+        $created->load(['student.dosenPembimbing', 'internship']);
+        return response()->json($this->formatProgress($created), 201);
     }
 
     // Update ACC Alumni, ACC Dosen, atau Status Admin

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Routes, Route } from 'react-router';
+import { Routes, Route, useNavigate, useLocation } from 'react-router';
 import DashboardLayout from './layouts/Dashboard';
 import InternshipListPage from './pages/InternshipListPage';
 import CompanyDetailPage from './pages/CompanyDetailPage';
@@ -17,6 +17,9 @@ import './App.css';
 
 const App = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [internships, setInternships] = useState(Internships);
   const [searchQuery, setSearchQuery] = useState('');
   const [progressList, setProgressList] = useState(INITIAL_PROGRESS);
@@ -93,14 +96,17 @@ const App = () => {
   const onApplyInternship = async (internship) => {
     if (!user || user.role !== 'Mahasiswa') return;
 
-    const alreadyApplied = progressList.some(
-      (item) =>
-        (item.studentId === user.id || item.nim === user.identifier) &&
-        item.internshipId === internship.id
+    const alreadyAccepted = progressList.some(
+      (p) =>
+        (p.studentId === user.id || p.nim === user.identifier) &&
+        p.alumniStatus === "accepted" &&
+        p.adminStatus !== "cancelled"
     );
 
-    if (alreadyApplied) {
-      alert('Kamu sudah mengajukan tempat magang ini. Cek statusnya di menu Progres Magang.');
+    if (alreadyAccepted) {
+      alert(
+        "Kamu sudah diterima di salah satu tempat magang dan tidak dapat mendaftar ke tempat magang lain."
+      );
       return;
     }
 
@@ -126,6 +132,14 @@ const App = () => {
     }
   };
 
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+
+    if (value.trim() !== '' && location.pathname !== '/tempat-magang') {
+      navigate('/tempat-magang');
+    }
+  };
+
   const filteredInternships = internships.filter(
     (item) =>
       item.posisi.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -144,7 +158,7 @@ const App = () => {
         element={
           <DashboardLayout
             searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
+            onSearchChange={handleSearchChange}
           >
             <Routes>
               <Route

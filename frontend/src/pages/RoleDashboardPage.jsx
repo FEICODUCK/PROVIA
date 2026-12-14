@@ -68,7 +68,7 @@ function RoleDashboardPage({ internships = [], progressList = [] }) {
 
   const dashboardConfig = {
     Mahasiswa: {
-      greeting: `Halo, ${user?.name}!`,
+      greeting: `Halo, ${user?.name}`,
       subtitle:
         "Pantau ketersediaan kuota magang dan perkembangan status lamaranmu secara real-time.",
       stats: [
@@ -186,9 +186,6 @@ function RoleDashboardPage({ internships = [], progressList = [] }) {
       {/* Header Dashboard */}
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <span className="inline-block rounded-full bg-[#6cb8f7]/15 px-3 py-1 text-xs font-bold text-[#6cb8f7]">
-            Dashboard {role}
-          </span>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">
             {activeData.greeting}
           </h1>

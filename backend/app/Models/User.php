@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'identifier', 'email', 'password', 'role', 'prodi', 'semester'])]
+#[Fillable(['name', 'identifier', 'email', 'password', 'role', 'prodi', 'semester', 'dosen_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -28,5 +28,15 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function dosenPembimbing()
+    {
+        return $this->belongsTo(User::class, 'dosen_id');
+    }
+
+    public function mahasiswaBimbingan()
+    {
+        return $this->hasMany(User::class, 'dosen_id');
     }
 }

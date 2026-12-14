@@ -24,7 +24,10 @@ export function AuthProvider({ children }) {
     try {
       const res = await fetch(`${API_BASE_URL}/login`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
         body: JSON.stringify({ role, identifier, password }),
       });
       const data = await res.json();
@@ -37,27 +40,37 @@ export function AuthProvider({ children }) {
       localStorage.setItem("provia_active_user", JSON.stringify(data.user));
       return { success: true };
     } catch {
-      return { success: false, message: "Tidak dapat terhubung ke server Laravel." };
+      return {
+        success: false,
+        message: "Tidak dapat terhubung ke server Laravel.",
+      };
     }
   };
 
-  const registerMahasiswa = async ({ name, nim, email, password }) => {
-    try {
-      const res = await fetch(`${API_BASE_URL}/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          name,
-          identifier: nim,
-          email,
-          password,
-          role: "Mahasiswa",
-        }),
-      });
+  const registerMahasiswa = async ({ name, nim, email, password, dosenId }) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/register`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        name,
+        identifier: nim,
+        email,
+        password,
+        role: "Mahasiswa",
+        dosen_id: dosenId ? Number(dosenId) : null,
+      }),
+    });
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        return { success: false, message: data.message || "Pendaftaran gagal." };
+        return {
+          success: false,
+          message: data.message || "Pendaftaran gagal.",
+        };
       }
 
       setUser(data.user);
@@ -65,7 +78,10 @@ export function AuthProvider({ children }) {
       localStorage.setItem("provia_active_user", JSON.stringify(data.user));
       return { success: true };
     } catch {
-      return { success: false, message: "Tidak dapat terhubung ke server Laravel." };
+      return {
+        success: false,
+        message: "Tidak dapat terhubung ke server Laravel.",
+      };
     }
   };
 
@@ -73,19 +89,28 @@ export function AuthProvider({ children }) {
     try {
       const res = await fetch(`${API_BASE_URL}/register`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
         body: JSON.stringify(newUserData),
       });
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        return { success: false, message: data.message || "Gagal menambah akun." };
+        return {
+          success: false,
+          message: data.message || "Gagal menambah akun.",
+        };
       }
 
       setRegisteredUsers((prev) => [...prev, data.user]);
-      return { success: true };
+      return { success: true, message: "Akun berhasil didaftarkan." };
     } catch {
-      return { success: false, message: "Tidak dapat terhubung ke server Laravel." };
+      return {
+        success: false,
+        message: "Tidak dapat terhubung ke server Laravel.",
+      };
     }
   };
 
@@ -112,7 +137,6 @@ export function AuthProvider({ children }) {
         prev.map((u) => (u.id === id ? data.user : u))
       );
 
-      // Jika Admin mengedit akunnya sendiri, perbarui sesi aktif
       if (user?.id === id) {
         setUser(data.user);
         localStorage.setItem("provia_active_user", JSON.stringify(data.user));
@@ -143,7 +167,6 @@ export function AuthProvider({ children }) {
       }
 
       setRegisteredUsers((prev) => prev.filter((u) => u.id !== id));
-
       return { success: true, message: data.message };
     } catch {
       return {
@@ -166,6 +189,8 @@ export function AuthProvider({ children }) {
         login,
         registerMahasiswa,
         registerByAdmin,
+        updateUserByAdmin,
+        deleteUserByAdmin,
         logout,
       }}
     >

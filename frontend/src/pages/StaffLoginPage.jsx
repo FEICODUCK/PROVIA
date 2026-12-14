@@ -6,7 +6,6 @@ import { useAuth } from "../services/AuthContext"; // Sesuaikan jika folder kamu
 const STAFF_META = {
   admin: {
     role: "Admin",
-    badge: "Portal Administrator",
     title: "Login Administrator",
     subtitle: "Masuk sebagai pengelola sistem dan pendaftaran akun PROVIA.",
     idLabel: "Username atau Email Admin",
@@ -15,7 +14,6 @@ const STAFF_META = {
   },
   dosen: {
     role: "Dosen",
-    badge: "Portal Dosen",
     title: "Login Dosen",
     subtitle: "Masuk menggunakan NIDN atau email dosen yang telah terdaftar.",
     idLabel: "NIDN atau Email Dosen",
@@ -23,7 +21,6 @@ const STAFF_META = {
   },
   alumni: {
     role: "Alumni",
-    badge: "Portal Alumni",
     title: "Login Alumni",
     subtitle: "Masuk untuk membagikan dan mengelola informasi tempat magang.",
     idLabel: "Email atau ID Alumni",
@@ -67,15 +64,8 @@ function StaffLoginPage() {
           className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-[#6cb8f7]"
         >
           <LuArrowLeft size={14} />
-          <span>Kembali ke Daftar Magang</span>
+          <span>Kembali</span>
         </Link>
-
-        {/* Badge dengan aksen #6cb8f7 */}
-        <div className="mb-2">
-          <span className="inline-block rounded-full bg-[#6cb8f7]/15 px-3 py-1 text-xs font-bold text-[#6cb8f7]">
-            {meta.badge}
-          </span>
-        </div>
 
         <h1 className="text-xl font-bold text-slate-900">{meta.title}</h1>
         <p className="mt-1 text-xs text-slate-500">{meta.subtitle}</p>

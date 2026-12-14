@@ -6,7 +6,9 @@ import { useAuth } from "../services/AuthContext"; // Sesuaikan jika folder kamu
 function StudentAuthPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { login, registerMahasiswa } = useAuth();
+  const { login, registerMahasiswa, registeredUsers = [] } = useAuth();
+  const dosenList = registeredUsers.filter((u) => u.role === "Dosen");
+  const [dosenId, setDosenId] = useState("");
 
   const isRegisterMode = location.pathname === "/register";
 
@@ -22,7 +24,7 @@ function StudentAuthPage() {
     setErrorMsg("");
 
     if (isRegisterMode) {
-      const res = await registerMahasiswa({ name, nim, email, password });
+      const res = await registerMahasiswa({ name, nim, email, password, dosenId });
       if (res.success) {
         navigate("/");
       } else {
@@ -46,15 +48,8 @@ function StudentAuthPage() {
           className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-[#6cb8f7]"
         >
           <LuArrowLeft size={14} />
-          <span>Kembali ke Daftar Magang</span>
+          <span>Kembali</span>
         </Link>
-
-        {/* Badge dengan aksen #6cb8f7 */}
-        <div className="mb-2">
-          <span className="inline-block rounded-full bg-[#6cb8f7]/15 px-3 py-1 text-xs font-bold text-[#6cb8f7]">
-            Portal Mahasiswa
-          </span>
-        </div>
 
         <h1 className="text-xl font-bold text-slate-900">
           {isRegisterMode ? "Daftar Akun Mahasiswa" : "Login Mahasiswa"}
@@ -124,6 +119,25 @@ function StudentAuthPage() {
                   />
                 </div>
               </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  Dosen Pembimbing Magang
+                </label>
+                <select
+                  value={dosenId}
+                  onChange={(e) => setDosenId(e.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#6cb8f7] focus:outline-none"
+                  required
+                >
+                  <option value="">-- Pilih Dosen Pembimbing --</option>
+                  {dosenList.map((dsn) => (
+                    <option key={dsn.id} value={dsn.id}>
+                      {dsn.name} (NIDN: {dsn.identifier})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </>
           ) : (
             <div>
@@ -184,13 +198,13 @@ function StudentAuthPage() {
             </>
           ) : (
             <>
-              Belum memiliki akun?{" "}
+              Belum punya akun?{" "}
               <Link
                 to="/register"
                 onClick={() => setErrorMsg("")}
                 className="font-bold text-[#6cb8f7] hover:underline"
               >
-                Daftar akun baru
+                Daftarkan akun baru
               </Link>
             </>
           )}
