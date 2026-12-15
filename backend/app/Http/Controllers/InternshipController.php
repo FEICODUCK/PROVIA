@@ -25,9 +25,14 @@ class InternshipController extends Controller
             'perusahaan' => 'required|string|max:255',
             'posisi' => 'required|string|max:255',
             'lokasi' => 'required|string|max:255',
+            'sistem_kerja' => 'nullable|string|max:50',
             'kuota' => 'required|integer|min:1',
             'deskripsi' => 'required|string',
         ]);
+
+        $validated['sistem_kerja'] = $request->input('sistemKerja') ?? $request->input('sistem_kerja') ?? 'WFO';
+        $validated['created_by'] = $request->user()?->id ?? $request->input('createdById') ?? $request->input('created_by');
+        $validated['alumni_name'] = $request->user()?->name ?? $request->input('alumniName') ?? $request->input('alumni_name');
 
         $internship = Internship::create($validated);
 

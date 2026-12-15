@@ -1,18 +1,27 @@
 import { useNavigate } from 'react-router';
 import { LuMapPin, LuUsers, LuSend, LuCheck } from 'react-icons/lu';
-import { useAuth } from '../../services/AuthContext'; // Sesuaikan path jika folder kamu ../../context/AuthContext
+import { useAuth } from '../../services/AuthContext';
 
 const InternshipCard = ({ internship, onApply, progressList = [] }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+
+  const sistemKerja =
+    internship.sistemKerja || internship.sistem_kerja || 'WFO';
+  const logoUrl =
+    internship.logoURL ||
+    internship.logo_url ||
+    'https://placehold.co/48x48/e0f2fe/0284c7?text=MAGANG';
 
   const isMahasiswa = user?.role === 'Mahasiswa';
   const isApplied =
     isMahasiswa &&
     progressList.some(
       (p) =>
-        (p.studentId === user.id || p.nim === user.identifier) &&
-        p.internshipId === internship.id
+        (Number(p.studentId) === Number(user.id) ||
+          String(p.nim) === String(user.identifier)) &&
+        Number(p.internshipId) === Number(internship.id) &&
+        p.adminStatus !== 'cancelled'
     );
 
   const handleApplyClick = (e) => {
@@ -29,12 +38,12 @@ const InternshipCard = ({ internship, onApply, progressList = [] }) => {
         {/* Header Card */}
         <div className="flex items-center justify-between mb-3">
           <img
-            src={internship.logoURL || 'https://via.placeholder.com/48'}
+            src={logoUrl}
             alt={internship.perusahaan}
             className="w-12 h-12 rounded-lg object-cover border border-gray-200"
           />
           <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-[#6cb8f7]">
-            {internship.sistemKerja}
+            {sistemKerja}
           </span>
         </div>
 

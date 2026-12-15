@@ -21,9 +21,18 @@ function RoleDashboardPage({ internships = [], progressList = [] }) {
     0
   );
 
-  const wfoCount = internships.filter((i) => i.sistemKerja === "WFO").length;
-  const hybridCount = internships.filter((i) => i.sistemKerja === "Hybrid").length;
-  const remoteCount = internships.filter((i) => i.sistemKerja === "Remote").length;
+  const getSistemKerja = (item) =>
+    String(item.sistemKerja || item.sistem_kerja || "WFO").toUpperCase();
+
+  const wfoCount = internships.filter(
+    (i) => getSistemKerja(i) === "WFO"
+  ).length;
+  const hybridCount = internships.filter(
+    (i) => getSistemKerja(i) === "HYBRID"
+  ).length;
+  const remoteCount = internships.filter(
+    (i) => getSistemKerja(i) === "REMOTE"
+  ).length;
 
   // 2. Statistik Akun Pengguna
   const mhsCount = registeredUsers.filter((u) => u.role === "Mahasiswa").length;
@@ -33,37 +42,56 @@ function RoleDashboardPage({ internships = [], progressList = [] }) {
 
   // 3. Statistik Progres Magang Riil dari Database
   const myProgress = progressList.filter(
-    (p) => p.studentId === user?.id || p.nim === user?.identifier
+    (p) =>
+      Number(p.studentId ?? p.student_id) === Number(user?.id) ||
+      String(p.nim) === String(user?.identifier)
   );
   const myAcceptedCount = myProgress.filter(
-    (p) => p.alumniStatus === "accepted"
+    (p) => (p.alumniStatus || p.alumni_status) === "accepted"
   ).length;
 
   const totalPelamar = progressList.length;
   const alumniPendingCount = progressList.filter(
-    (p) => p.alumniStatus === "pending"
+    (p) => (p.alumniStatus || p.alumni_status) === "pending"
   ).length;
   const alumniAcceptedCount = progressList.filter(
-    (p) => p.alumniStatus === "accepted"
+    (p) => (p.alumniStatus || p.alumni_status) === "accepted"
   ).length;
   const alumniRejectedCount = progressList.filter(
-    (p) => p.alumniStatus === "rejected"
+    (p) => (p.alumniStatus || p.alumni_status) === "rejected"
   ).length;
 
-  const laporanMasukCount = progressList.filter(
-    (p) => Boolean(p.uploadedFileName)
+  const laporanMasukCount = progressList.filter((p) =>
+    Boolean(p.uploadedFileName || p.uploaded_file_name)
   ).length;
   const laporanAccCount = progressList.filter(
-    (p) => p.dosenStatus === "approved"
+    (p) => (p.dosenStatus || p.dosen_status) === "approved"
   ).length;
 
   // Hitung jumlah pelamar per posisi lowongan secara dinamis
+  // Hitung jumlah pelamar per posisi lowongan secara dinamis (urut dari terbanyak)
   const pelamarPerPosisi =
     internships.length > 0
-      ? internships.slice(0, 5).map((item) => ({
-          label: item.posisi.slice(0, 12),
-          value: progressList.filter((p) => p.internshipId === item.id).length,
-        }))
+      ? internships
+          .map((item) => {
+            const count = progressList.filter((p) => {
+              const pInternId = p.internshipId ?? p.internship_id;
+              if (pInternId && Number(pInternId) === Number(item.id)) {
+                return true;
+              }
+              return (
+                p.posisi?.toLowerCase() === item.posisi?.toLowerCase() &&
+                p.perusahaan?.toLowerCase() === item.perusahaan?.toLowerCase()
+              );
+            }).length;
+
+            return {
+              label: item.posisi.slice(0, 12),
+              value: count,
+            };
+          })
+          .sort((a, b) => b.value - a.value)
+          .slice(0, 5)
       : [{ label: "Belum ada", value: 0 }];
 
   const dashboardConfig = {

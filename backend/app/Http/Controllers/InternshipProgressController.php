@@ -22,6 +22,8 @@ class InternshipProgressController extends Controller
         return [
             'id' => $item->id,
             'internshipId' => $item->internship_id,
+            'internshipOwnerId' => $internship->created_by ?? null,
+            'internshipOwnerName' => $internship->alumni_name ?? '',
             'studentId' => $item->student_id,
             'studentName' => $student->name ?? 'Mahasiswa',
             'nim' => $student->identifier ?? '-',
@@ -46,30 +48,87 @@ class InternshipProgressController extends Controller
         return response()->json($items->map(fn($item) => $this->formatProgress($item)));
     }
 
+    // Mahasiswa mengajukan tempat magang (POST /api/progress)
+    public function store(Request $request)
+    {
+        $studentId = $request->input('studentId') ?? $request->input('student_id');
+        $internshipId = $request->input('internshipId') ?? $request->input('internship_id');
+
+        if (!$studentId || !$internshipId) {
+            return response()->json([
+                'message' => 'Data mahasiswa atau tempat magang tidak lengkap.'
+            ], 422);
+        }
+
+        $existing = InternshipProgress::where('student_id', $studentId)
+            ->where('internship_id', $internshipId)
+            ->where('admin_status', '!=', 'cancelled')
+            ->first();
+
+        if ($existing) {
+            return response()->json($this->formatProgress($existing), 200);
+        }
+
+        $progress = InternshipProgress::create([
+            'student_id' => $studentId,
+            'internship_id' => $internshipId,
+            'alumni_status' => 'pending',
+            'dosen_status' => 'not_submitted',
+            'admin_status' => 'ongoing',
+        ]);
+
+        return response()->json($this->formatProgress($progress), 201);
+    }
+
+    // Mahasiswa mengunggah file laporan magang (POST /api/progress/{id}/upload)
+    public function uploadReport(Request $request, $id)
+    {
+        $progress = InternshipProgress::findOrFail($id);
+
+        $request->validate([
+            'file' => 'required|file|mimes:pdf,doc,docx|max:10240',
+            'reportTitle' => 'nullable|string|max:255',
+        ]);
+
+        $file = $request->file('file');
+        $originalName = $file->getClientOriginalName();
+        $path = $file->store('laporan', 'public');
+
+        $progress->uploaded_file_name = $originalName;
+        $progress->uploaded_file_url = asset('storage/' . $path);
+        $progress->report_title = $request->input('reportTitle') ?: pathinfo($originalName, PATHINFO_FILENAME);
+        $progress->dosen_status = 'submitted';
+        $progress->save();
+
+        return response()->json($this->formatProgress($progress));
+    }
+
     private function generateCertificate(InternshipProgress $progress, ?string $approverName = null, ?string $approverNidn = null)
     {
-        $progress->loadMissing(['student.dosenPembimbing', 'internship']);
+        $student = User::find($progress->student_id);
+        $dosen = ($student && !empty($student->dosen_id))
+            ? User::find($student->dosen_id)
+            : null;
+        $internship = Internship::find($progress->internship_id);
 
-        $dosen = $progress->student->dosenPembimbing;
         $dosenName = $approverName ?: ($dosen->name ?? 'Dosen Pembimbing Akademik');
         $dosenNidn = $approverNidn ?: ($dosen->identifier ?? '-');
 
         $certNumber = $progress->certificate_number ?: sprintf('PROVIA/CERT/%s/%04d', date('Y'), $progress->id);
-        $fileName = 'sertifikat/Sertifikat_' . ($progress->student->identifier ?? $progress->id) . '_' . $progress->id . '.pdf';
+        $fileName = 'sertifikat/Sertifikat_' . ($student->identifier ?? $progress->id) . '_' . $progress->id . '.pdf';
 
-        // Pastikan folder sertifikat tersedia di storage/app/public
         if (!Storage::disk('public')->exists('sertifikat')) {
             Storage::disk('public')->makeDirectory('sertifikat');
         }
 
         $pdf = Pdf::loadView('certificate', [
             'certificateNumber' => $certNumber,
-            'studentName' => $progress->student->name ?? 'Mahasiswa',
-            'nim' => $progress->student->identifier ?? '-',
-            'prodi' => $progress->student->prodi ?? 'Informatika',
-            'posisi' => $progress->internship->posisi ?? '-',
-            'perusahaan' => $progress->internship->perusahaan ?? '-',
-            'lokasi' => $progress->internship->lokasi ?? 'Indonesia',
+            'studentName' => $student->name ?? 'Mahasiswa',
+            'nim' => $student->identifier ?? '-',
+            'prodi' => $student->prodi ?? 'Informatika',
+            'posisi' => $internship->posisi ?? '-',
+            'perusahaan' => $internship->perusahaan ?? '-',
+            'lokasi' => $internship->lokasi ?? 'Indonesia',
             'approvedByDosenName' => $dosenName,
             'approvedByDosenNidn' => $dosenNidn,
             'issuedDate' => now()->format('d F Y'),
@@ -83,7 +142,7 @@ class InternshipProgressController extends Controller
 
     public function update(Request $request, $id)
     {
-        $progress = InternshipProgress::with(['student.dosenPembimbing', 'internship'])->findOrFail($id);
+        $progress = InternshipProgress::findOrFail($id);
 
         if ($request->has('alumniStatus')) {
             $progress->alumni_status = $request->alumniStatus;

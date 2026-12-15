@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { useAuth } from '../../services/AuthContext';
 
 const InternshipCreate = ({ onCreateInternship }) => {
+  const { user } = useAuth();
+
   const initialState = {
     posisi: '',
     perusahaan: '',
@@ -24,7 +27,12 @@ const InternshipCreate = ({ onCreateInternship }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onCreateInternship(formData);
+    onCreateInternship({
+      ...formData,
+      role: user?.role,
+      createdById: user?.id,
+      alumniName: user?.name,
+    });
     setFormData(initialState);
     setShowForm(false);
   };

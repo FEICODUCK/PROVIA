@@ -10,12 +10,12 @@ export function BarChartCard({ title, subtitle, data, unit = "" }) {
       </div>
 
       <div className="flex h-52 items-end justify-between gap-3 border-b border-slate-100 px-2 pb-2 pt-6">
-        {data.map((item) => {
+        {data.map((item, idx) => {
           const heightPercent = Math.round((item.value / maxValue) * 100);
 
           return (
             <div
-              key={item.label}
+              key={`${item.id ?? item.label}-${idx}`}
               className="group flex h-full flex-1 flex-col items-center justify-end gap-2"
             >
               {/* Nilai di atas batang */}
@@ -71,7 +71,7 @@ export function DonutChartCard({ title, subtitle, items }) {
               strokeWidth="18"
             />
             {total > 0 &&
-              items.map((item) => {
+              items.map((item, idx) => {
                 const percent = item.value / total;
                 const strokeDasharray = `${percent * circumference} ${circumference}`;
                 const strokeDashoffset = -cumulativePercent * circumference;
@@ -79,7 +79,7 @@ export function DonutChartCard({ title, subtitle, items }) {
 
                 return (
                   <circle
-                    key={item.label}
+                    key={`${item.label}-${idx}`}
                     cx="70"
                     cy="70"
                     r={radius}
@@ -105,11 +105,11 @@ export function DonutChartCard({ title, subtitle, items }) {
 
         {/* Legenda */}
         <div className="flex w-full flex-col gap-2.5">
-          {items.map((item) => {
+          {items.map((item, idx) => {
             const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
             return (
               <div
-                key={item.label}
+                key={`${item.label}-${idx}`}
                 className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"
               >
                 <div className="flex items-center gap-2">

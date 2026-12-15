@@ -82,7 +82,7 @@ function StudentCertificatePage({ progressList = [] }) {
             <div key={cert.id} className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-slate-900">
-                  {cert.posisi} — {cert.perusahaan}
+                  {cert.posisi}, {cert.perusahaan}
                 </h2>
 
                 <a

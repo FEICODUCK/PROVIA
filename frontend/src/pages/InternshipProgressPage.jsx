@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import {
   LuCheck,
@@ -35,7 +35,11 @@ export const INITIAL_PROGRESS = [
   },
 ];
 
-function InternshipProgressPage({ progressList = [], setProgressList }) {
+function InternshipProgressPage({
+  progressList = [],
+  setProgressList,
+  internships = [],
+}) {
   const { user, registeredUsers = [] } = useAuth();
   const role = user?.role;
 
@@ -43,6 +47,36 @@ function InternshipProgressPage({ progressList = [], setProgressList }) {
   const [selectedFiles, setSelectedFiles] = useState({});
   const [uploadingId, setUploadingId] = useState(null);
   const [uploadError, setUploadError] = useState("");
+  const [liveInternships, setLiveInternships] = useState(internships);
+
+  // Sinkronkan data terbaru dari server Laravel saat halaman dibuka
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/progress`, {
+      headers: { Accept: "application/json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data) && typeof setProgressList === "function") {
+          setProgressList(data);
+        }
+      })
+      .catch(() => {});
+
+    if (Array.isArray(internships) && internships.length > 0) {
+      setLiveInternships(internships);
+    } else {
+      fetch(`${API_BASE_URL}/internships`, {
+        headers: { Accept: "application/json" },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (Array.isArray(data)) {
+            setLiveInternships(data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [internships, setProgressList]);
 
   if (!user) return null;
 
@@ -52,9 +86,43 @@ function InternshipProgressPage({ progressList = [], setProgressList }) {
     role === "Mahasiswa"
       ? safeList.filter(
           (item) =>
-            Number(item.studentId) === Number(user.id) ||
+            Number(item.studentId ?? item.student_id) === Number(user.id) ||
             String(item.nim) === String(user.identifier)
         )
+      : role === "Alumni"
+      ? safeList.filter((item) => {
+          const directOwnerId =
+            item.internshipOwnerId ?? item.internship_owner_id;
+          if (directOwnerId && Number(directOwnerId) === Number(user.id)) {
+            return true;
+          }
+
+          if (
+            item.internshipOwnerName &&
+            item.internshipOwnerName.toLowerCase() === user.name?.toLowerCase()
+          ) {
+            return true;
+          }
+
+          const myOwnedInternships = liveInternships.filter((intern) => {
+            const ownerId = intern.createdById ?? intern.created_by;
+            const ownerName = intern.alumniName ?? intern.alumni_name;
+            return (
+              (ownerId && Number(ownerId) === Number(user.id)) ||
+              (ownerName &&
+                ownerName.toLowerCase() === user.name?.toLowerCase())
+            );
+          });
+
+          const itemInternId = item.internshipId ?? item.internship_id;
+          return myOwnedInternships.some(
+            (intern) =>
+              Number(intern.id) === Number(itemInternId) ||
+              (intern.perusahaan?.toLowerCase() ===
+                item.perusahaan?.toLowerCase() &&
+                intern.posisi?.toLowerCase() === item.posisi?.toLowerCase())
+          );
+        })
       : role === "Dosen"
       ? safeList.filter((item) => {
           const itemDosenId = item.dosenId ?? item.dosen_id;
@@ -76,21 +144,20 @@ function InternshipProgressPage({ progressList = [], setProgressList }) {
               u.role === "Mahasiswa" &&
               userDosenId &&
               Number(userDosenId) === Number(user.id) &&
-              (Number(u.id) === Number(item.studentId) ||
+              (Number(u.id) === Number(item.studentId ?? item.student_id) ||
                 String(u.identifier) === String(item.nim))
             );
           });
 
           if (hasMenteeMatch) return true;
 
-          // Fallback jika data lama belum memiliki relasi dosen_id di database
           const noDosenAssignedAnywhere =
             !itemDosenId &&
             !registeredUsers.some(
               (u) =>
                 u.role === "Mahasiswa" &&
                 (u.dosenId || u.dosen_id) &&
-                (Number(u.id) === Number(item.studentId) ||
+                (Number(u.id) === Number(item.studentId ?? item.student_id) ||
                   String(u.identifier) === String(item.nim))
             );
 
@@ -315,7 +382,7 @@ function InternshipProgressPage({ progressList = [], setProgressList }) {
           {role === "Mahasiswa" &&
             "Pantau status penerimaan tempat magang dan unggah berkas laporan langsung setelah mendapat ACC Alumni."}
           {role === "Alumni" &&
-            "Tinjau pengajuan mahasiswa, buka berkas laporan, dan berikan ACC tempat magang."}
+            "Tinjau pengajuan mahasiswa pada lowongan tempat magang Anda dan berikan ACC penerimaan."}
           {role === "Dosen" &&
             "Periksa berkas laporan yang diunggah mahasiswa, berikan ACC laporan, dan terbitkan sertifikat."}
           {role === "Admin" &&
@@ -335,6 +402,8 @@ function InternshipProgressPage({ progressList = [], setProgressList }) {
           <p className="text-sm font-medium text-slate-500">
             {role === "Mahasiswa"
               ? "Kamu belum mengajukan tempat magang. Pilih lowongan dari menu Daftar Tempat Magang."
+              : role === "Alumni"
+              ? "Belum ada mahasiswa yang mendaftar ke tempat magang yang Anda buat."
               : "Belum ada data progres magang mahasiswa yang tercatat."}
           </p>
           {role === "Mahasiswa" && (
@@ -352,7 +421,7 @@ function InternshipProgressPage({ progressList = [], setProgressList }) {
           {displayedList.map((item) => {
             const { steps, linePercent } = getVisualTimeline(item);
             const isCancelled = item.adminStatus === "cancelled";
-            const isCompleted = 
+            const isCompleted =
               !isCancelled &&
               (item.adminStatus === "completed" || Boolean(item.certificateUrl));
             const isUploading = uploadingId === item.id;
