@@ -9,6 +9,7 @@ import AdminRegisterUserPage from './pages/AdminRegisterUserPage';
 import RoleDashboardPage from './pages/RoleDashboardPage';
 import { Internships } from './data/internships';
 import { useAuth } from './services/AuthContext';
+import StudentCertificatePage from "./pages/StudentCertificatePage";
 import InternshipProgressPage, {
   INITIAL_PROGRESS,
 } from './pages/InternshipProgressPage';
@@ -211,6 +212,10 @@ const App = () => {
                     setProgressList={setProgressList}
                   />
                 }
+              />
+              <Route
+                path="/sertifikat"
+                element={<StudentCertificatePage progressList={progressList} />}
               />
             </Routes>
           </DashboardLayout>

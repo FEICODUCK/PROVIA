@@ -7,6 +7,7 @@ import {
   LuUserPlus,
   LuMenu,
   LuX,
+  LuAward,
 } from "react-icons/lu";
 import { useAuth } from "../../services/AuthContext"; // Sesuaikan path folder kamu
 
@@ -43,6 +44,12 @@ function Sidebar({ collapsed, onToggle, mobileOpen, onClose }) {
       icon: LuGitCommitHorizontal,
       path: "/progres-magang",
       roles: ["Mahasiswa", "Alumni", "Dosen", "Admin"],
+    },
+    {
+      title: "Sertifikat",
+      icon: LuAward,
+      path: "/sertifikat",
+      roles: ["Mahasiswa"],
     },
     {
       title: "Kelola Akun",

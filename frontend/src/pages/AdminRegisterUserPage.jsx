@@ -341,24 +341,6 @@ function AdminRegisterUserPage() {
 
             {role === "Mahasiswa" && (
               <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Dosen Pembimbing
-                  </label>
-                  <select
-                    value={dosenId}
-                    onChange={(e) => setDosenId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#6cb8f7] focus:outline-none"
-                  >
-                    <option value="">-- Belum Ditentukan --</option>
-                    {dosenList.map((dsn) => (
-                      <option key={dsn.id} value={dsn.id}>
-                        {dsn.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                
                 <div className="col-span-2">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     Program Studi
@@ -386,6 +368,24 @@ function AdminRegisterUserPage() {
                 </div>
               </div>
             )}
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Dosen Pembimbing
+              </label>
+              <select
+                value={dosenId}
+                onChange={(e) => setDosenId(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#6cb8f7] focus:outline-none"
+              >
+                <option value="">-- Belum Ditentukan --</option>
+                {dosenList.map((dsn) => (
+                  <option key={dsn.id} value={dsn.id}>
+                    {dsn.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">

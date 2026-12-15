@@ -3,113 +3,120 @@
 namespace App\Http\Controllers;
 
 use App\Models\InternshipProgress;
+use App\Models\User;
+use App\Models\Internship;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class InternshipProgressController extends Controller
 {
-    private function formatProgress(InternshipProgress $p)
+    private function formatProgress(InternshipProgress $item)
     {
+        $student = User::find($item->student_id);
+        $dosen = ($student && !empty($student->dosen_id))
+            ? User::find($student->dosen_id)
+            : null;
+        $internship = Internship::find($item->internship_id);
+
         return [
-            'id' => $p->id,
-            'internshipId' => $p->internship_id,
-            'studentId' => $p->student_id,
-            'studentName' => $p->student->name ?? 'Mahasiswa',
-            'nim' => $p->student->identifier ?? '-',
-            'perusahaan' => $p->internship->perusahaan ?? '-',
-            'posisi' => $p->internship->posisi ?? '-',
-            'alumniStatus' => $p->alumni_status,
-            'reportTitle' => $p->report_title ?? '',
-            'uploadedFileName' => $p->uploaded_file_name ?? '',
-            'uploadedFileUrl' => $p->uploaded_file_url ?? '',
-            'dosenStatus' => $p->dosen_status,
-            'adminStatus' => $p->admin_status,
+            'id' => $item->id,
+            'internshipId' => $item->internship_id,
+            'studentId' => $item->student_id,
+            'studentName' => $student->name ?? 'Mahasiswa',
+            'nim' => $student->identifier ?? '-',
+            'dosenId' => $student->dosen_id ?? null,
+            'dosenName' => $dosen->name ?? '-',
+            'perusahaan' => $internship->perusahaan ?? '-',
+            'posisi' => $internship->posisi ?? '-',
+            'alumniStatus' => $item->alumni_status ?? 'pending',
+            'reportTitle' => $item->report_title ?? '',
+            'dosenStatus' => $item->dosen_status ?? 'not_submitted',
+            'uploadedFileName' => $item->uploaded_file_name ?? '',
+            'uploadedFileUrl' => $item->uploaded_file_url ?? '',
+            'adminStatus' => $item->admin_status ?? 'ongoing',
+            'certificateNumber' => $item->certificate_number ?? '',
+            'certificateUrl' => $item->certificate_url ?? '',
         ];
     }
 
     public function index()
     {
-        $list = InternshipProgress::with(['student', 'internship'])
-            ->latest()
-            ->get()
-            ->map(fn($p) => $this->formatProgress($p));
-
-        return response()->json($list);
+        $items = InternshipProgress::latest()->get();
+        return response()->json($items->map(fn($item) => $this->formatProgress($item)));
     }
 
-    // Mahasiswa mengajukan magang dari Card / Detail Perusahaan
-    public function store(Request $request)
+    private function generateCertificate(InternshipProgress $progress, ?string $approverName = null, ?string $approverNidn = null)
     {
-        // Cek apakah mahasiswa sudah diterima di tempat magang mana pun (dan tidak dibatalkan admin)
-        $alreadyAccepted = InternshipProgress::where('student_id', $request->student_id)
-            ->where('alumni_status', 'accepted')
-            ->where('admin_status', '!=', 'cancelled')
-            ->exists();
+        $progress->loadMissing(['student.dosenPembimbing', 'internship']);
 
-        if ($alreadyAccepted) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Kamu sudah diterima di tempat magang dan tidak dapat mendaftar ke tempat magang lain.',
-            ], 422);
+        $dosen = $progress->student->dosenPembimbing;
+        $dosenName = $approverName ?: ($dosen->name ?? 'Dosen Pembimbing Akademik');
+        $dosenNidn = $approverNidn ?: ($dosen->identifier ?? '-');
+
+        $certNumber = $progress->certificate_number ?: sprintf('PROVIA/CERT/%s/%04d', date('Y'), $progress->id);
+        $fileName = 'sertifikat/Sertifikat_' . ($progress->student->identifier ?? $progress->id) . '_' . $progress->id . '.pdf';
+
+        // Pastikan folder sertifikat tersedia di storage/app/public
+        if (!Storage::disk('public')->exists('sertifikat')) {
+            Storage::disk('public')->makeDirectory('sertifikat');
         }
 
-        $existing = InternshipProgress::with(['student.dosenPembimbing', 'internship'])
-            ->where('student_id', $request->student_id)
-            ->where('internship_id', $request->internship_id)
-            ->first();
+        $pdf = Pdf::loadView('certificate', [
+            'certificateNumber' => $certNumber,
+            'studentName' => $progress->student->name ?? 'Mahasiswa',
+            'nim' => $progress->student->identifier ?? '-',
+            'prodi' => $progress->student->prodi ?? 'Informatika',
+            'posisi' => $progress->internship->posisi ?? '-',
+            'perusahaan' => $progress->internship->perusahaan ?? '-',
+            'lokasi' => $progress->internship->lokasi ?? 'Indonesia',
+            'approvedByDosenName' => $dosenName,
+            'approvedByDosenNidn' => $dosenNidn,
+            'issuedDate' => now()->format('d F Y'),
+        ])->setPaper('a4', 'landscape');
 
-        if ($existing) {
-            return response()->json($this->formatProgress($existing));
-        }
+        Storage::disk('public')->put($fileName, $pdf->output());
 
-        $created = InternshipProgress::create([
-            'student_id' => $request->student_id,
-            'internship_id' => $request->internship_id,
-            'alumni_status' => 'pending',
-            'dosen_status' => 'not_submitted',
-            'admin_status' => 'ongoing',
-        ]);
-
-        $created->load(['student.dosenPembimbing', 'internship']);
-        return response()->json($this->formatProgress($created), 201);
+        $progress->certificate_number = $certNumber;
+        $progress->certificate_url = asset('storage/' . $fileName) . '?v=' . time();
     }
 
-    // Update ACC Alumni, ACC Dosen, atau Status Admin
     public function update(Request $request, $id)
     {
-        $progress = InternshipProgress::with(['student', 'internship'])->findOrFail($id);
+        $progress = InternshipProgress::with(['student.dosenPembimbing', 'internship'])->findOrFail($id);
 
         if ($request->has('alumniStatus')) {
             $progress->alumni_status = $request->alumniStatus;
         }
+
         if ($request->has('dosenStatus')) {
             $progress->dosen_status = $request->dosenStatus;
+
+            if ($request->dosenStatus === 'revision' && $progress->admin_status === 'completed') {
+                $progress->admin_status = 'ongoing';
+            }
         }
+
+        // Trigger saat Dosen klik "ACC Sertifikat"
+        if ($request->boolean('issueCertificate') && $progress->admin_status !== 'cancelled') {
+            $progress->dosen_status = 'approved';
+            $progress->admin_status = 'completed';
+            $this->generateCertificate(
+                $progress,
+                $request->input('approverName'),
+                $request->input('approverNidn')
+            );
+        }
+
         if ($request->has('adminStatus')) {
             $progress->admin_status = $request->adminStatus;
+
+            if ($request->adminStatus === 'completed' && empty($progress->certificate_url)) {
+                $this->generateCertificate($progress);
+            }
         }
 
         $progress->save();
-        return response()->json($this->formatProgress($progress));
-    }
-
-    // Upload File Laporan langsung ke Storage Laravel
-    public function uploadReport(Request $request, $id)
-    {
-        $request->validate([
-            'file' => 'required|file|mimes:pdf,doc,docx|max:10240',
-        ]);
-
-        $progress = InternshipProgress::with(['student', 'internship'])->findOrFail($id);
-        $file = $request->file('file');
-        $path = $file->store('laporan-magang', 'public');
-
-        $progress->update([
-            'report_title' => $request->reportTitle ?: pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
-            'uploaded_file_name' => $file->getClientOriginalName(),
-            'uploaded_file_url' => asset('storage/' . $path),
-            'dosen_status' => 'pending',
-        ]);
 
         return response()->json($this->formatProgress($progress));
     }

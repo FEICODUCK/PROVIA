@@ -7,61 +7,69 @@ use Illuminate\Http\Request;
 
 class InternshipController extends Controller
 {
-    private function formatData(Internship $item)
-    {
-        return [
-            'id' => $item->id,
-            'posisi' => $item->posisi,
-            'perusahaan' => $item->perusahaan,
-            'lokasi' => $item->lokasi,
-            'sistemKerja' => $item->sistem_kerja,
-            'kuota' => $item->kuota,
-            'logoURL' => $item->logo_url,
-            'deskripsi' => $item->deskripsi,
-        ];
-    }
-
     public function index()
     {
-        $items = Internship::latest()->get()->map(fn($item) => $this->formatData($item));
-        return response()->json($items);
+        return response()->json(Internship::latest()->get());
     }
 
     public function store(Request $request)
     {
-        $item = Internship::create([
-            'posisi' => $request->posisi,
-            'perusahaan' => $request->perusahaan,
-            'lokasi' => $request->lokasi,
-            'sistem_kerja' => $request->sistemKerja ?? 'WFO',
-            'kuota' => $request->kuota ?? 1,
-            'logo_url' => $request->logoURL,
-            'deskripsi' => $request->deskripsi,
-            'created_by' => $request->created_by,
+        $role = $request->user()?->role ?? $request->input('role');
+        if ($role !== 'Alumni') {
+            return response()->json([
+                'message' => 'Akses ditolak. Hanya Alumni yang dapat menambahkan tempat magang.'
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'perusahaan' => 'required|string|max:255',
+            'posisi' => 'required|string|max:255',
+            'lokasi' => 'required|string|max:255',
+            'kuota' => 'required|integer|min:1',
+            'deskripsi' => 'required|string',
         ]);
 
-        return response()->json($this->formatData($item), 201);
+        $internship = Internship::create($validated);
+
+        return response()->json($internship, 201);
     }
 
     public function update(Request $request, $id)
     {
-        $item = Internship::findOrFail($id);
-        $item->update([
-            'posisi' => $request->posisi ?? $item->posisi,
-            'perusahaan' => $request->perusahaan ?? $item->perusahaan,
-            'lokasi' => $request->lokasi ?? $item->lokasi,
-            'sistem_kerja' => $request->sistemKerja ?? $item->sistem_kerja,
-            'kuota' => $request->kuota ?? $item->kuota,
-            'logo_url' => $request->logoURL ?? $item->logo_url,
-            'deskripsi' => $request->deskripsi ?? $item->deskripsi,
+        $role = $request->user()?->role ?? $request->input('role');
+        if ($role !== 'Alumni') {
+            return response()->json([
+                'message' => 'Akses ditolak. Hanya Alumni yang dapat mengubah tempat magang.'
+            ], 403);
+        }
+
+        $internship = Internship::findOrFail($id);
+
+        $validated = $request->validate([
+            'perusahaan' => 'required|string|max:255',
+            'posisi' => 'required|string|max:255',
+            'lokasi' => 'required|string|max:255',
+            'kuota' => 'required|integer|min:1',
+            'deskripsi' => 'required|string',
         ]);
 
-        return response()->json($this->formatData($item));
+        $internship->update($validated);
+
+        return response()->json($internship);
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        Internship::findOrFail($id)->delete();
-        return response()->json(['message' => 'Berhasil dihapus']);
+        $role = $request->user()?->role ?? $request->input('role');
+        if ($role !== 'Alumni') {
+            return response()->json([
+                'message' => 'Akses ditolak. Hanya Alumni yang dapat menghapus tempat magang.'
+            ], 403);
+        }
+
+        $internship = Internship::findOrFail($id);
+        $internship->delete();
+
+        return response()->json(['message' => 'Tempat magang berhasil dihapus.']);
     }
 }

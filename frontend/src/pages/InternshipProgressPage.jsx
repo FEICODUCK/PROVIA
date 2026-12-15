@@ -11,8 +11,8 @@ import {
   LuPlay,
   LuExternalLink,
   LuLoader,
-  LuEye,
   LuBriefcase,
+  LuAward,
 } from "react-icons/lu";
 import { useAuth } from "../services/AuthContext";
 import { API_BASE_URL } from "../services/api";
@@ -35,25 +35,68 @@ export const INITIAL_PROGRESS = [
   },
 ];
 
-function InternshipProgressPage({ progressList, setProgressList }) {
-  const { user } = useAuth();
+function InternshipProgressPage({ progressList = [], setProgressList }) {
+  const { user, registeredUsers = [] } = useAuth();
   const role = user?.role;
-  const isStaff = ["Dosen", "Alumni", "Admin"].includes(role);
 
   const [reportTitles, setReportTitles] = useState({});
   const [selectedFiles, setSelectedFiles] = useState({});
   const [uploadingId, setUploadingId] = useState(null);
   const [uploadError, setUploadError] = useState("");
-  const [viewingReport, setViewingReport] = useState(null);
 
   if (!user) return null;
 
+  const safeList = Array.isArray(progressList) ? progressList : [];
+
   const displayedList =
     role === "Mahasiswa"
-      ? progressList.filter(
-          (item) => item.studentId === user.id || item.nim === user.identifier
+      ? safeList.filter(
+          (item) =>
+            Number(item.studentId) === Number(user.id) ||
+            String(item.nim) === String(user.identifier)
         )
-      : progressList;
+      : role === "Dosen"
+      ? safeList.filter((item) => {
+          const itemDosenId = item.dosenId ?? item.dosen_id;
+          if (itemDosenId && Number(itemDosenId) === Number(user.id)) {
+            return true;
+          }
+
+          if (
+            item.dosenName &&
+            item.dosenName !== "-" &&
+            item.dosenName.toLowerCase() === user.name?.toLowerCase()
+          ) {
+            return true;
+          }
+
+          const hasMenteeMatch = registeredUsers.some((u) => {
+            const userDosenId = u.dosenId ?? u.dosen_id;
+            return (
+              u.role === "Mahasiswa" &&
+              userDosenId &&
+              Number(userDosenId) === Number(user.id) &&
+              (Number(u.id) === Number(item.studentId) ||
+                String(u.identifier) === String(item.nim))
+            );
+          });
+
+          if (hasMenteeMatch) return true;
+
+          // Fallback jika data lama belum memiliki relasi dosen_id di database
+          const noDosenAssignedAnywhere =
+            !itemDosenId &&
+            !registeredUsers.some(
+              (u) =>
+                u.role === "Mahasiswa" &&
+                (u.dosenId || u.dosen_id) &&
+                (Number(u.id) === Number(item.studentId) ||
+                  String(u.identifier) === String(item.nim))
+            );
+
+          return noDosenAssignedAnywhere;
+        })
+      : safeList;
 
   // 1. Alumni ACC / Tolak penerimaan tempat magang
   const handleAlumniDecision = async (id, decision) => {
@@ -124,18 +167,43 @@ function InternshipProgressPage({ progressList, setProgressList }) {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify({ dosenStatus: decision }),
+      body: JSON.stringify({
+        dosenStatus: decision,
+        approverName: decision === "approved" ? user?.name : null,
+        approverNidn: decision === "approved" ? user?.identifier : null,
+      }),
     });
     if (res.ok) {
       const updated = await res.json();
       setProgressList((prev) =>
         prev.map((item) => (item.id === id ? updated : item))
       );
-      setViewingReport((prev) => (prev && prev.id === id ? updated : prev));
     }
   };
 
-  // 4. Admin menetapkan status Dilanjutkan / Dibatalkan
+  // 4. Dosen ACC & Terbitkan Sertifikat Magang
+  const handleIssueCertificate = async (id) => {
+    const res = await fetch(`${API_BASE_URL}/progress/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        issueCertificate: true,
+        approverName: user?.name,
+        approverNidn: user?.identifier,
+      }),
+    });
+    if (res.ok) {
+      const updated = await res.json();
+      setProgressList((prev) =>
+        prev.map((item) => (item.id === id ? updated : item))
+      );
+    }
+  };
+
+  // 5. Admin menetapkan status Dilanjutkan / Selesai / Dibatalkan
   const handleAdminStatus = async (id, status) => {
     const res = await fetch(`${API_BASE_URL}/progress/${id}`, {
       method: "PATCH",
@@ -154,6 +222,11 @@ function InternshipProgressPage({ progressList, setProgressList }) {
   };
 
   const getVisualTimeline = (item) => {
+    const hasCertificate = Boolean(item.certificateUrl);
+    const isFinished =
+      item.adminStatus === "completed" ||
+      (hasCertificate && item.adminStatus !== "cancelled");
+
     const steps = [
       {
         label: "Pengajuan Magang",
@@ -193,15 +266,27 @@ function InternshipProgressPage({ progressList, setProgressList }) {
             : "active",
       },
       {
+        label: "ACC Sertifikat",
+        sub: "Oleh Dosen",
+        status:
+          item.dosenStatus !== "approved"
+            ? "locked"
+            : hasCertificate
+            ? "done"
+            : "active",
+      },
+      {
         label:
           item.adminStatus === "cancelled"
             ? "Dibatalkan Admin"
+            : isFinished
+            ? "Magang Selesai"
             : "Status Dilanjutkan",
-        sub: "Pantauan Admin",
+        sub: isFinished ? "Tuntas" : "Pantauan Admin",
         status:
           item.adminStatus === "cancelled"
             ? "rejected"
-            : item.dosenStatus === "approved"
+            : isFinished
             ? "done"
             : "active",
       },
@@ -210,9 +295,11 @@ function InternshipProgressPage({ progressList, setProgressList }) {
     let completedSegments = 0;
     if (item.alumniStatus === "accepted") completedSegments = 1;
     if (item.uploadedFileName) completedSegments = 2;
-    if (item.dosenStatus === "approved") completedSegments = 4;
+    if (item.dosenStatus === "approved") completedSegments = 3;
+    if (hasCertificate) completedSegments = 4;
+    if (isFinished) completedSegments = 5;
 
-    const linePercent = Math.min((completedSegments / 4) * 100, 100);
+    const linePercent = Math.min((completedSegments / 5) * 100, 100);
 
     return { steps, linePercent };
   };
@@ -221,9 +308,6 @@ function InternshipProgressPage({ progressList, setProgressList }) {
     <div className="mx-auto max-w-5xl">
       {/* Header Halaman */}
       <div className="mb-6">
-        <span className="inline-block rounded-full bg-[#6cb8f7]/15 px-3 py-1 text-xs font-bold text-[#6cb8f7]">
-          Monitoring & Persetujuan Magang
-        </span>
         <h1 className="mt-2 text-2xl font-bold text-slate-900">
           Progres Magang
         </h1>
@@ -231,9 +315,9 @@ function InternshipProgressPage({ progressList, setProgressList }) {
           {role === "Mahasiswa" &&
             "Pantau status penerimaan tempat magang dan unggah berkas laporan langsung setelah mendapat ACC Alumni."}
           {role === "Alumni" &&
-            "Tinjau pengajuan mahasiswa, lihat dokumen laporan terunggah, dan berikan ACC tempat magang."}
+            "Tinjau pengajuan mahasiswa, buka berkas laporan, dan berikan ACC tempat magang."}
           {role === "Dosen" &&
-            "Periksa file laporan yang diunggah mahasiswa dan berikan ACC laporan."}
+            "Periksa berkas laporan yang diunggah mahasiswa, berikan ACC laporan, dan terbitkan sertifikat."}
           {role === "Admin" &&
             "Pantau seluruh garis progres magang, periksa berkas laporan, dan kelola status keberlanjutan program."}
         </p>
@@ -268,6 +352,9 @@ function InternshipProgressPage({ progressList, setProgressList }) {
           {displayedList.map((item) => {
             const { steps, linePercent } = getVisualTimeline(item);
             const isCancelled = item.adminStatus === "cancelled";
+            const isCompleted = 
+              !isCancelled &&
+              (item.adminStatus === "completed" || Boolean(item.certificateUrl));
             const isUploading = uploadingId === item.id;
             const currentTitle =
               reportTitles[item.id] !== undefined
@@ -305,6 +392,11 @@ function InternshipProgressPage({ progressList, setProgressList }) {
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-600">
                         <LuBan size={13} />
                         Dibatalkan Admin
+                      </span>
+                    ) : isCompleted ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-600">
+                        <LuCheck size={14} />
+                        Status: Selesai
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#6cb8f7]/15 px-3 py-1 text-xs font-bold text-[#6cb8f7]">
@@ -373,6 +465,35 @@ function InternshipProgressPage({ progressList, setProgressList }) {
                   </div>
                 </div>
 
+                {/* BANNER SERTIFIKAT JIKA SUDAH TERBIT */}
+                {item.certificateUrl && !isCancelled && (
+                  <div className="mb-4 flex flex-col justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 sm:flex-row sm:items-center">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                        <LuAward size={20} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-emerald-900">
+                          Sertifikat Kelulusan Magang Telah Terbit
+                        </p>
+                        <p className="text-[11px] text-emerald-700">
+                          Nomor Sertifikat: {item.certificateNumber}
+                        </p>
+                      </div>
+                    </div>
+
+                    <a
+                      href={item.certificateUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-90"
+                    >
+                      <LuAward size={14} />
+                      <span>Buka Sertifikat (PDF)</span>
+                    </a>
+                  </div>
+                )}
+
                 {/* PANEL KONTROL & DETAIL FILE LAPORAN */}
                 <div className="rounded-xl bg-slate-50 p-4">
                   {item.uploadedFileName && (
@@ -383,34 +504,21 @@ function InternshipProgressPage({ progressList, setProgressList }) {
                           <span>{item.reportTitle || item.uploadedFileName}</span>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                              item.dosenStatus === "approved"
-                                ? "bg-emerald-50 text-emerald-600"
-                                : item.dosenStatus === "revision"
-                                ? "bg-rose-50 text-rose-600"
-                                : "bg-amber-50 text-amber-600"
-                            }`}
-                          >
-                            {item.dosenStatus === "approved"
-                              ? "Sudah ACC Dosen"
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            item.dosenStatus === "approved"
+                              ? "bg-emerald-50 text-emerald-600"
                               : item.dosenStatus === "revision"
-                              ? "Perlu Revisi"
-                              : "Menunggu ACC Dosen"}
-                          </span>
-
-                          {isStaff && (
-                            <button
-                              type="button"
-                              onClick={() => setViewingReport(item)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#6cb8f7]/15 px-3 py-1 text-xs font-bold text-[#6cb8f7] transition-colors hover:bg-[#6cb8f7] hover:text-white"
-                            >
-                              <LuEye size={13} />
-                              <span>Lihat Isi Laporan</span>
-                            </button>
-                          )}
-                        </div>
+                              ? "bg-rose-50 text-rose-600"
+                              : "bg-amber-50 text-amber-600"
+                          }`}
+                        >
+                          {item.dosenStatus === "approved"
+                            ? "Sudah ACC Dosen"
+                            : item.dosenStatus === "revision"
+                            ? "Perlu Revisi"
+                            : "Menunggu ACC Dosen"}
+                        </span>
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -560,26 +668,46 @@ function InternshipProgressPage({ progressList, setProgressList }) {
                       <p className="text-xs font-semibold text-slate-700">
                         {!item.uploadedFileName
                           ? "Mahasiswa belum mengunggah file laporan."
-                          : "Validasi File Laporan Magang Mahasiswa:"}
+                          : item.certificateUrl
+                          ? "Laporan & Sertifikat kelulusan telah di-ACC."
+                          : item.dosenStatus === "approved"
+                          ? "Laporan sudah di-ACC. Silakan terbitkan sertifikat:"
+                          : "Validasi File Laporan & Sertifikat Mahasiswa:"}
                       </p>
 
                       {item.uploadedFileName && (
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
+                          {item.dosenStatus !== "approved" && (
+                            <button
+                              type="button"
+                              onClick={() => handleDosenDecision(item.id, "approved")}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#6cb8f7] px-3.5 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
+                            >
+                              <LuCheck size={14} />
+                              <span>ACC Laporan</span>
+                            </button>
+                          )}
+
                           <button
                             type="button"
-                            onClick={() =>
-                              handleDosenDecision(item.id, "approved")
+                            onClick={() => handleIssueCertificate(item.id)}
+                            disabled={item.dosenStatus !== "approved" && !item.certificateUrl}
+                            title={
+                              item.dosenStatus !== "approved"
+                                ? "ACC Laporan terlebih dahulu sebelum menerbitkan sertifikat"
+                                : "Terbitkan Sertifikat Kelulusan"
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#6cb8f7] px-3.5 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
                           >
-                            <LuCheck size={14} />
-                            <span>ACC Laporan</span>
+                            <LuAward size={14} />
+                            <span>
+                              {item.certificateUrl ? "Perbarui Sertifikat" : "ACC Sertifikat"}
+                            </span>
                           </button>
+
                           <button
                             type="button"
-                            onClick={() =>
-                              handleDosenDecision(item.id, "revision")
-                            }
+                            onClick={() => handleDosenDecision(item.id, "revision")}
                             className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
                           >
                             <span>Minta Revisi</span>
@@ -596,12 +724,12 @@ function InternshipProgressPage({ progressList, setProgressList }) {
                         Kendali Status Keberlanjutan Magang:
                       </p>
 
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           onClick={() => handleAdminStatus(item.id, "ongoing")}
                           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
-                            item.adminStatus === "ongoing"
+                            item.adminStatus === "ongoing" && !isCompleted
                               ? "bg-[#6cb8f7] text-white"
                               : "bg-white text-slate-700 shadow-sm hover:bg-slate-100"
                           }`}
@@ -612,7 +740,24 @@ function InternshipProgressPage({ progressList, setProgressList }) {
 
                         <button
                           type="button"
-                          onClick={() => handleAdminStatus(item.id, "cancelled")}
+                          onClick={() =>
+                            handleAdminStatus(item.id, "completed")
+                          }
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
+                            isCompleted
+                              ? "bg-emerald-600 text-white"
+                              : "bg-white text-emerald-600 shadow-sm hover:bg-emerald-50"
+                          }`}
+                        >
+                          <LuCheck size={14} />
+                          <span>Selesai</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAdminStatus(item.id, "cancelled")
+                          }
                           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all ${
                             item.adminStatus === "cancelled"
                               ? "bg-rose-500 text-white"
@@ -629,141 +774,6 @@ function InternshipProgressPage({ progressList, setProgressList }) {
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* MODAL PRATINJAU FILE LAPORAN UNTUK STAFF */}
-      {viewingReport && (
-        <div
-          onClick={() => setViewingReport(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <div>
-                <span className="inline-block rounded-full bg-[#6cb8f7]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#6cb8f7]">
-                  Pratinjau Dokumen Laporan
-                </span>
-                <h3 className="mt-1 text-lg font-bold text-slate-900">
-                  {viewingReport.reportTitle || viewingReport.uploadedFileName}
-                </h3>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setViewingReport(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-              >
-                <LuX size={18} />
-              </button>
-            </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto p-6">
-              <div className="grid grid-cols-1 gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-2">
-                <div>
-                  <p className="text-slate-400">Nama Mahasiswa</p>
-                  <p className="font-bold text-slate-900">
-                    {viewingReport.studentName} ({viewingReport.nim})
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-400">Tempat & Posisi Magang</p>
-                  <p className="font-bold text-slate-900">
-                    {viewingReport.perusahaan} —{" "}
-                    <span className="text-[#6cb8f7]">
-                      {viewingReport.posisi}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Berkas Laporan Terunggah
-                  </h4>
-                  {viewingReport.uploadedFileUrl && (
-                    <a
-                      href={viewingReport.uploadedFileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-bold text-[#6cb8f7] hover:underline"
-                    >
-                      <span>Buka di Tab Baru</span>
-                      <LuExternalLink size={13} />
-                    </a>
-                  )}
-                </div>
-
-                {viewingReport.uploadedFileUrl &&
-                viewingReport.uploadedFileName.toLowerCase().endsWith(".pdf") ? (
-                  <iframe
-                    src={viewingReport.uploadedFileUrl}
-                    title={viewingReport.uploadedFileName}
-                    className="h-96 w-full rounded-xl border border-slate-200"
-                  />
-                ) : (
-                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-xs">
-                    <span className="font-semibold text-slate-700">
-                      {viewingReport.uploadedFileName}
-                    </span>
-                    {viewingReport.uploadedFileUrl && (
-                      <a
-                        href={viewingReport.uploadedFileUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-lg bg-[#6cb8f7] px-3.5 py-2 font-bold text-white"
-                      >
-                        Unduh File
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-6 py-3.5">
-              {role === "Dosen" &&
-              viewingReport.adminStatus !== "cancelled" ? (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleDosenDecision(viewingReport.id, "approved")
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#6cb8f7] px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
-                  >
-                    <LuCheck size={14} />
-                    <span>ACC Laporan Ini</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleDosenDecision(viewingReport.id, "revision")
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
-                  >
-                    <span>Minta Revisi</span>
-                  </button>
-                </div>
-              ) : (
-                <span className="text-xs text-slate-400">
-                  Mode baca laporan ({role})
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setViewingReport(null)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@ import heroImg from '../assets/hero.svg';
 
 const InternshipListPage = ({ internships, onCreate, onApply, progressList }) => {
   const { user } = useAuth();
-  const canCreateInternship = ['Alumni', 'Dosen', 'Admin'].includes(user?.role);
+  const canCreateInternship = user?.role === 'Alumni';
 
   return (
     <div className="internship-page-container">
