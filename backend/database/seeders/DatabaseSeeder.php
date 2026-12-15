@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use App\Models\Internship;
+use App\Models\InternshipProgress;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema; 
@@ -240,6 +241,60 @@ class DatabaseSeeder extends Seeder
                     'posisi' => $filteredData['posisi'],
                 ],
                 $filteredData
+            );
+        }
+
+        // 6. DATA DEFAULT PROGRES PENGAJUAN MAGANG
+        $fery = User::where('identifier', '2205601')->first();
+        $anisa = User::where('identifier', '2205602')->first();
+        $farhan = User::where('identifier', '2205603')->first();
+        $clarissa = User::where('identifier', '2205604')->first();
+
+        $frontendJob = Internship::where('posisi', 'Frontend Web Developer Intern')->first();
+        $backendJob = Internship::where('posisi', 'Backend Laravel Engineer Intern')->first();
+        $uiuxJob = Internship::where('posisi', 'UI/UX Product Designer Intern')->first();
+
+        if ($fery && $frontendJob) {
+            InternshipProgress::updateOrCreate(
+                ['student_id' => $fery->id, 'internship_id' => $frontendJob->id],
+                [
+                    'alumni_status' => 'accepted',
+                    'dosen_status' => 'not_submitted',
+                    'admin_status' => 'ongoing',
+                ]
+            );
+        }
+
+        if ($farhan && $frontendJob) {
+            InternshipProgress::updateOrCreate(
+                ['student_id' => $farhan->id, 'internship_id' => $frontendJob->id],
+                [
+                    'alumni_status' => 'pending',
+                    'dosen_status' => 'not_submitted',
+                    'admin_status' => 'ongoing',
+                ]
+            );
+        }
+
+        if ($anisa && $backendJob) {
+            InternshipProgress::updateOrCreate(
+                ['student_id' => $anisa->id, 'internship_id' => $backendJob->id],
+                [
+                    'alumni_status' => 'accepted',
+                    'dosen_status' => 'not_submitted',
+                    'admin_status' => 'ongoing',
+                ]
+            );
+        }
+
+        if ($clarissa && $uiuxJob) {
+            InternshipProgress::updateOrCreate(
+                ['student_id' => $clarissa->id, 'internship_id' => $uiuxJob->id],
+                [
+                    'alumni_status' => 'pending',
+                    'dosen_status' => 'not_submitted',
+                    'admin_status' => 'ongoing',
+                ]
             );
         }
     }
