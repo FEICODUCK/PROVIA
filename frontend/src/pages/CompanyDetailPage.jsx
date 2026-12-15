@@ -1,29 +1,74 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { LuArrowLeft, LuMapPin, LuUsers, LuBriefcase } from 'react-icons/lu';
 import { AiTwotoneEdit } from 'react-icons/ai';
 import { MdDeleteForever } from 'react-icons/md';
 import { useAuth } from '../services/AuthContext'; // Sesuaikan jika folder kamu bernama ../context/AuthContext
+import { API_BASE_URL } from '../services/api';
 
-const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
+const CompanyDetailPage = ({ internships = [], onEdit, onDelete }) => {
   const { user } = useAuth();
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const internship = internships.find((item) => item.id === Number(id));
-  const [isEditing, setIsEditing] = useState(false);
+  const [fetchedInternship, setFetchedInternship] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const [formData, setFormData] = useState(
-    internship || {
-      posisi: '',
-      perusahaan: '',
-      lokasi: '',
-      sistemKerja: 'WFO',
-      kuota: 1,
-      logoURL: '',
-      deskripsi: '',
+  const rawInternship =
+    internships.find((item) => Number(item.id) === Number(id)) ||
+    fetchedInternship;
+
+  // Normalisasi field agar mendukung camelCase maupun snake_case dari Laravel
+  const internship = rawInternship
+    ? {
+        ...rawInternship,
+        sistemKerja:
+          rawInternship.sistemKerja || rawInternship.sistem_kerja || 'WFO',
+        logoURL: rawInternship.logoURL || rawInternship.logo_url || '',
+        createdById:
+          rawInternship.createdById ?? rawInternship.created_by ?? null,
+      }
+    : null;
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState({
+    posisi: '',
+    perusahaan: '',
+    lokasi: '',
+    sistemKerja: 'WFO',
+    kuota: 1,
+    logoURL: '',
+    deskripsi: '',
+  });
+
+  // Ambil data langsung dari API jika halaman di-refresh pada URL detail
+  useEffect(() => {
+    if (!rawInternship && id) {
+      setLoading(true);
+      fetch(`${API_BASE_URL}/internships`, {
+        headers: { Accept: 'application/json' },
+      })
+        .then((res) => (res.ok ? res.json() : []))
+        .then((list) => {
+          if (Array.isArray(list)) {
+            const found = list.find((item) => Number(item.id) === Number(id));
+            if (found) setFetchedInternship(found);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
     }
-  );
+  }, [id, rawInternship]);
+
+  if (loading && !internship) {
+    return (
+      <div className="detail-page">
+        <div className="detail-card" style={{ textAlign: 'center' }}>
+          <p>Memuat detail tempat magang...</p>
+        </div>
+      </div>
+    );
+  }
 
   // 1. Cek ketersediaan data terlebih dahulu sebelum membaca properti internship
   if (!internship) {
@@ -32,7 +77,7 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
         <div className="detail-card" style={{ textAlign: 'center' }}>
           <p>Data tempat magang tidak ditemukan.</p>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/tempat-magang')}
             className="edit-input-submit add"
             style={{ width: '180px', marginTop: '12px' }}
           >
@@ -43,11 +88,11 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
     );
   }
 
-  // 2. Cek hak akses kelola (Admin bisa semua; Alumni & Dosen bisa kelola milik sendiri atau data bawaan)
+  // 2. Hak akses kelola (Edit & Hapus) khusus Alumni
   const canManageInternship =
-    user?.role === 'Admin' ||
-    (['Alumni', 'Dosen'].includes(user?.role) &&
-      (!internship.createdById || internship.createdById === user.id));
+    user?.role === 'Alumni' &&
+    (!internship.createdById ||
+      Number(internship.createdById) === Number(user.id));
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -62,12 +107,12 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
 
   const handleDelete = () => {
     onDelete(internship.id);
-    navigate('/');
+    navigate('/tempat-magang');
   };
 
   return (
     <div className="detail-page">
-      <button onClick={() => navigate('/')} className="detail-back-btn">
+      <button onClick={() => navigate(-1)} className="detail-back-btn">
         <LuArrowLeft size={18} />
         <span>Kembali</span>
       </button>
@@ -187,7 +232,7 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
             <div className="detail-header">
               <div className="detail-company-info">
                 <img
-                  src={internship.logoURL || 'https://via.placeholder.com/68'}
+                  src={internship.logoURL || 'https://placehold.co/68x68/e0f2fe/0284c7?text=MAGANG'}
                   alt={internship.perusahaan}
                   className="detail-logo"
                 />
@@ -197,7 +242,7 @@ const CompanyDetailPage = ({ internships, onEdit, onDelete }) => {
                 </div>
               </div>
 
-              {/* 3. Tombol Edit & Hapus hanya muncul untuk Admin, Dosen, dan Alumni */}
+              {/* Tombol Edit & Hapus hanya muncul untuk Alumni */}
               {canManageInternship && (
                 <div className="detail-actions">
                   <button
